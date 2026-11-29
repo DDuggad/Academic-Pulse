@@ -136,10 +136,10 @@ export function AnalyticsView({
       {activeTab === 'workload' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Daily Workload Score Bar Chart */}
-          <div className="card">
-            <div className="card-header">
+          <div className="surface-panel">
+            <div className="panel-header">
               <div>
-                <h3 className="card-title">
+                <h3 className="panel-title">
                   <Flame size={17} color="var(--primary)" /> 14-Day Workload Intensity Trajectory
                 </h3>
                 <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
@@ -259,8 +259,8 @@ export function AnalyticsView({
           </div>
 
           {/* Weekly Workload Scores Table */}
-          <div className="card">
-            <h3 className="card-title" style={{ marginBottom: '0.75rem' }}>
+          <div className="surface-panel">
+            <h3 className="panel-title" style={{ marginBottom: '0.75rem' }}>
               <Calendar size={17} color="var(--primary)" /> Weekly Workload Aggregation & Peaks
             </h3>
             <div style={{ overflowX: 'auto' }}>
@@ -313,9 +313,9 @@ export function AnalyticsView({
       {activeTab === 'sentiment' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Current Sentiment Card */}
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">
+          <div className="surface-panel">
+            <div className="panel-header">
+              <h3 className="panel-title">
                 <Sparkles size={17} color="var(--primary)" /> Student Sentiment & Perceived Pressure Evaluation
               </h3>
               <button className="btn btn-primary btn-sm" onClick={onOpenFeedback}>
@@ -430,11 +430,11 @@ export function AnalyticsView({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Summary KPIs */}
           <div className="grid-3">
-            <div className="card">
+            <div className="surface-panel">
               <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
                 On-Time Deadline Adherence
               </span>
-              <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--success)', marginTop: '0.2rem' }}>
+              <div className="num-tabular" style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--success)', marginTop: '0.2rem' }}>
                 {onTimePercentage}%
               </div>
               <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
@@ -442,11 +442,11 @@ export function AnalyticsView({
               </span>
             </div>
 
-            <div className="card">
+            <div className="surface-panel">
               <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
                 Estimated vs Actual Effort
               </span>
-              <div style={{ fontSize: '1.85rem', fontWeight: 800, marginTop: '0.2rem' }}>
+              <div className="num-tabular" style={{ fontSize: '1.85rem', fontWeight: 800, marginTop: '0.2rem' }}>
                 {Number(effortVarianceHours) >= 0 ? `+${effortVarianceHours}h` : `${effortVarianceHours}h`}
               </div>
               <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
@@ -454,11 +454,11 @@ export function AnalyticsView({
               </span>
             </div>
 
-            <div className="card">
+            <div className="surface-panel">
               <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
                 Completed Assessments
               </span>
-              <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--primary)', marginTop: '0.2rem' }}>
+              <div className="num-tabular" style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--primary)', marginTop: '0.2rem' }}>
                 {assessmentResults.length}
               </div>
               <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
@@ -468,8 +468,8 @@ export function AnalyticsView({
           </div>
 
           {/* Subject Average Marks */}
-          <div className="card">
-            <h3 className="card-title" style={{ marginBottom: '0.75rem' }}>
+          <div className="surface-panel">
+            <h3 className="panel-title" style={{ marginBottom: '0.75rem' }}>
               <Award size={17} color="var(--primary)" /> Subject-Wise Academic Performance
             </h3>
             <div style={{ overflowX: 'auto' }}>
@@ -521,9 +521,9 @@ export function AnalyticsView({
 
       {/* TAB 4: PRODUCTIVITY TIPS */}
       {activeTab === 'tips' && (
-        <div className="card">
-          <div className="card-header">
-            <h3 className="card-title">
+        <div className="surface-panel">
+          <div className="panel-header">
+            <h3 className="panel-title">
               <Lightbulb size={17} color="var(--primary)" /> Evidence-Based Academic Time Management
             </h3>
             <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>

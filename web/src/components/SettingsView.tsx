@@ -104,9 +104,9 @@ export function SettingsView({
       </div>
 
       {/* Capacity Settings */}
-      <div className="card">
-        <div className="card-header">
-          <h3 className="card-title">
+      <div className="surface-panel">
+        <div className="panel-header">
+          <h3 className="panel-title">
             <Clock size={17} color="var(--primary)" /> Daily Study Availability & Pacing Capacity
           </h3>
           {savedNotice && (
@@ -224,8 +224,8 @@ export function SettingsView({
       </div>
 
       {/* Backup & Restore Section */}
-      <div className="card">
-        <h3 className="card-title" style={{ marginBottom: '0.5rem' }}>
+      <div className="surface-panel">
+        <h3 className="panel-title" style={{ marginBottom: '0.5rem' }}>
           <Database size={17} color="var(--primary)" /> Local Backup & Restore (JSON)
         </h3>
         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1rem', lineHeight: 1.4 }}>
@@ -256,8 +256,8 @@ export function SettingsView({
       </div>
 
       {/* Sample Data Management (Section 27 compliance) */}
-      <div className="card">
-        <h3 className="card-title" style={{ marginBottom: '0.5rem' }}>
+      <div className="surface-panel">
+        <h3 className="panel-title" style={{ marginBottom: '0.5rem' }}>
           Dataset Management & Integrity
         </h3>
         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1rem', lineHeight: 1.4 }}>

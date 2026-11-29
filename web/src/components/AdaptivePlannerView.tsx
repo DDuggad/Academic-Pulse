@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
-  CheckCircle2,
   Clock,
   Compass,
   Info,
@@ -10,7 +9,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  DayWorkloadScore,
   SentimentAnalysisResult,
 } from '../services/workloadAnalyticsEngine';
 import {
@@ -52,7 +50,6 @@ export function AdaptivePlannerView({
   const [selectedDateFilter, setSelectedDateFilter] = useState<string>('all');
   const [isRegenerating, setIsRegenerating] = useState(false);
 
-  // Group study plan items by date
   const groupedPlan: Record<string, StudyPlanItem[]> = {};
   studyPlan.forEach((item) => {
     if (!groupedPlan[item.date]) {
@@ -62,7 +59,6 @@ export function AdaptivePlannerView({
   });
 
   const uniqueDates = Object.keys(groupedPlan).sort();
-
   const filteredDates =
     selectedDateFilter === 'all'
       ? uniqueDates
@@ -75,152 +71,124 @@ export function AdaptivePlannerView({
   const handleRegenerate = () => {
     setIsRegenerating(true);
     onGeneratePlan();
-    setTimeout(() => setIsRegenerating(false), 500);
+    setTimeout(() => setIsRegenerating(false), 450);
   };
 
   return (
     <div className="view-transition" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* Header & Main Action */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-        }}
-      >
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.025em', margin: 0 }}>
-            Adaptive Study Planner
+          <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.03em' }}>
+            Adaptive Study Plan
           </h1>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            Three-Factor Planning Engine balancing Academic Priority, Workload Cost & Capacity.
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+            3-factor planning engine: Academic Priority, Workload Cost, and Available Capacity.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.45rem' }}>
+        <div style={{ display: 'flex', gap: '0.4rem' }}>
           <button className="btn btn-secondary btn-sm" onClick={onOpenFeedback}>
-            <Sparkles size={14} color="var(--primary)" />
+            <Sparkles size={13} color="var(--primary)" />
             <span>Mood Modifier</span>
           </button>
-          <button
-            className="btn btn-primary"
-            onClick={handleRegenerate}
-            disabled={isRegenerating}
-          >
+          <button className="btn btn-primary btn-sm" onClick={handleRegenerate} disabled={isRegenerating}>
             <RefreshCw
-              size={14}
+              size={13}
               style={{
                 transition: 'transform 0.4s ease',
                 transform: isRegenerating ? 'rotate(180deg)' : 'none',
               }}
             />
-            <span>{isRegenerating ? 'Optimizing...' : 'Regenerate Plan'}</span>
+            <span>{isRegenerating ? 'Pacing...' : 'Regenerate Plan'}</span>
           </button>
         </div>
       </div>
 
-      {/* Model Overview Summary Pill */}
-      <div className="card" style={{ padding: '0.85rem 1.15rem' }}>
-        <div className="grid-3" style={{ gap: '0.75rem' }}>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            <span style={{ fontWeight: 800, color: 'var(--primary)', display: 'block', textTransform: 'uppercase', fontSize: '0.7rem', marginBottom: '0.15rem' }}>
-              Academic Priority
+      {/* Model Factors Strip */}
+      <div className="surface-panel" style={{ padding: '0.9rem 1.15rem' }}>
+        <div className="grid-3" style={{ gap: '1rem' }}>
+          <div>
+            <span style={{ fontSize: '0.68rem', fontWeight: 750, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.2rem' }}>
+              Factor A: Priority
             </span>
-            Hard deadlines & weightages dictate session order. Urgent CIEs and exams take strict precedence.
+            <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+              CIEs and exams take strict precedence; assignments paced before upcoming milestones.
+            </p>
           </div>
-
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            <span style={{ fontWeight: 800, color: 'var(--success)', display: 'block', textTransform: 'uppercase', fontSize: '0.7rem', marginBottom: '0.15rem' }}>
-              Workload Cost
+          <div>
+            <span style={{ fontSize: '0.68rem', fontWeight: 750, color: 'var(--success)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.2rem' }}>
+              Factor B: Workload Cost
             </span>
-            Divides multi-hour projects and assignments into bite-sized subtask blocks across available days.
+            <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+              Splits multi-hour tasks into achievable 30–45m subtask blocks to eliminate overwhelm.
+            </p>
           </div>
-
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            <span style={{ fontWeight: 800, color: 'var(--warning)', display: 'block', textTransform: 'uppercase', fontSize: '0.7rem', marginBottom: '0.15rem' }}>
-              Pacing Capacity
+          <div>
+            <span style={{ fontSize: '0.68rem', fontWeight: 750, color: 'var(--warning)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.2rem' }}>
+              Factor C: Capacity & Mood
             </span>
-            {latestMood ? (
-              <>
-                Paced for <strong>{latestMood.moodState}</strong> state ({sentimentResult?.perceivedPressureLevel || 'Moderate'} pressure):{' '}
-                {latestMood.moodState === 'stressed' || latestMood.moodState === 'overwhelmed' ? '30m' : '45m'} slots.
-              </>
-            ) : (
-              'Standard 45m blocks with 10m recovery pauses. Respects daily study limits.'
-            )}
+            <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+              {latestMood ? (
+                <>
+                  Paced for <strong>{latestMood.moodState}</strong> state ({sentimentResult?.perceivedPressureLevel || 'Moderate'} pressure): 30m focus slots.
+                </>
+              ) : (
+                'Standard 45m focused blocks with 10m recovery pauses. Strictly obeys daily study hours.'
+              )}
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Capacity & Deadline Advisories */}
+      {/* Warnings */}
       {warnings.length > 0 && (
-        <div
-          style={{
-            background: 'var(--warning-subtle)',
-            border: '1px solid var(--warning-border)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '0.75rem 1rem',
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '0.65rem',
-          }}
-        >
-          <AlertTriangle size={18} color="var(--warning)" style={{ flexShrink: 0, marginTop: '2px' }} />
+        <div style={{ background: 'var(--warning-subtle)', border: '1px solid var(--warning-border)', borderRadius: 'var(--radius-md)', padding: '0.75rem 1rem', display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
+          <AlertTriangle size={15} color="var(--warning)" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--warning)', display: 'block' }}>
-              Capacity & Deadline Advisories:
+            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--warning)', display: 'block' }}>
+              Pacing Advisories:
             </span>
-            <ul style={{ margin: '0.2rem 0 0 1rem', fontSize: '0.76rem', color: 'var(--text-primary)' }}>
+            <ul style={{ margin: '0.2rem 0 0 1rem', fontSize: '0.75rem', color: 'var(--text-primary)' }}>
               {warnings.map((w, idx) => (
-                <li key={idx} style={{ marginTop: '0.15rem' }}>{w}</li>
+                <li key={idx}>{w}</li>
               ))}
             </ul>
           </div>
         </div>
       )}
 
-      {/* Schedule Metrics Bar & Day Filter Ribbon */}
-      <div className="card" style={{ padding: '0.85rem 1rem' }}>
+      {/* Metrics & Day Filter Strip */}
+      <div className="surface-panel" style={{ padding: '0.75rem 1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
             <div>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, display: 'block' }}>
-                Allocated Time
+              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, display: 'block' }}>
+                Allocated
               </span>
-              <span style={{ fontSize: '1.05rem', fontWeight: 800 }}>
+              <span className="num-tabular" style={{ fontSize: '1rem', fontWeight: 800 }}>
                 {(totalPlannedMinutes / 60).toFixed(1)}h ({totalSessions} sessions)
               </span>
             </div>
-
             <div>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, display: 'block' }}>
+              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, display: 'block' }}>
                 Completed
               </span>
-              <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--success)' }}>
+              <span className="num-tabular" style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--success)' }}>
                 {completedSessions} / {totalSessions}
               </span>
             </div>
           </div>
 
-          {/* Segmented Day Filter */}
           <div className="segmented-control">
-            <button
-              className={`segmented-item ${selectedDateFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setSelectedDateFilter('all')}
-            >
+            <button className={`segmented-item ${selectedDateFilter === 'all' ? 'active' : ''}`} onClick={() => setSelectedDateFilter('all')}>
               All Days ({uniqueDates.length})
             </button>
             {uniqueDates.map((date) => {
               const dObj = new Date(date + 'T00:00:00');
               const dStr = dObj.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
               return (
-                <button
-                  key={date}
-                  className={`segmented-item ${selectedDateFilter === date ? 'active' : ''}`}
-                  onClick={() => setSelectedDateFilter(date)}
-                >
+                <button key={date} className={`segmented-item ${selectedDateFilter === date ? 'active' : ''}`} onClick={() => setSelectedDateFilter(date)}>
                   {dStr}
                 </button>
               );
@@ -229,18 +197,18 @@ export function AdaptivePlannerView({
         </div>
       </div>
 
-      {/* Scheduled Days Cards */}
+      {/* Days Agenda */}
       {filteredDates.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-dim)' }}>
-          <Compass size={36} style={{ margin: '0 auto 0.5rem', opacity: 0.3 }} />
-          <h4 style={{ fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
-            No sessions scheduled
-          </h4>
+        <div className="surface-panel" style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-dim)' }}>
+          <Compass size={32} style={{ margin: '0 auto 0.6rem', opacity: 0.2 }} />
+          <p style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+            No sessions planned
+          </p>
           <p style={{ fontSize: '0.78rem', marginBottom: '1rem' }}>
             Click "Regenerate Plan" to balance and pace your academic workload.
           </p>
           <button className="btn btn-primary btn-sm" onClick={handleRegenerate}>
-            Generate Schedule Now
+            Generate Schedule
           </button>
         </div>
       ) : (
@@ -256,145 +224,71 @@ export function AdaptivePlannerView({
             const dayMinutes = daySessions.reduce((acc, s) => acc + s.durationMinutes, 0);
 
             return (
-              <div key={date} className="card" style={{ padding: '1rem' }}>
-                {/* Day Header */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    marginBottom: '0.75rem',
-                    paddingBottom: '0.5rem',
-                    borderBottom: '1px solid var(--border-light)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Calendar size={16} color="var(--primary)" />
-                    <span style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+              <div key={date} className="surface-panel" style={{ padding: '1rem 1.15rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border-light)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <Calendar size={14} color="var(--primary)" />
+                    <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                       {dayFormatted}
                     </span>
-                    <span className="badge badge-neutral">{date}</span>
+                    <span className="badge badge-neutral num-tabular" style={{ fontSize: '0.65rem' }}>{date}</span>
                   </div>
-                  <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                    {(dayMinutes / 60).toFixed(1)}h planned ({daySessions.length} sessions)
+                  <span className="num-tabular" style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                    {(dayMinutes / 60).toFixed(1)}h · {daySessions.length} sessions
                   </span>
                 </div>
 
-                {/* Day Sessions List */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                   {daySessions.map((session) => (
                     <div
                       key={session.id}
                       style={{
                         border: '1px solid var(--border-light)',
-                        borderLeft: `4px solid ${session.subjectColor}`,
-                        borderRadius: 'var(--radius-lg)',
+                        borderRadius: 'var(--radius-md)',
                         padding: '0.75rem 0.85rem',
                         background: session.completed ? 'var(--bg-subtle)' : 'var(--bg-surface)',
-                        opacity: session.completed ? 0.65 : 1,
-                        transition: 'all var(--transition-fast)',
+                        opacity: session.completed ? 0.6 : 1,
+                        transition: 'opacity var(--transition-fast)',
                       }}
                     >
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          flexWrap: 'wrap',
-                          gap: '0.5rem',
-                          marginBottom: '0.3rem',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.3rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <input
                             type="checkbox"
                             checked={session.completed}
                             onChange={() => onTogglePlanItemComplete(session.id)}
-                            style={{
-                              width: '16px',
-                              height: '16px',
-                              cursor: 'pointer',
-                              accentColor: 'var(--primary)',
-                            }}
+                            style={{ width: '14px', height: '14px', cursor: 'pointer', accentColor: 'var(--primary)' }}
                           />
-                          <span
-                            style={{
-                              fontSize: '0.88rem',
-                              fontWeight: 700,
-                              color: 'var(--text-primary)',
-                              textDecoration: session.completed ? 'line-through' : 'none',
-                            }}
-                          >
+                          <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', textDecoration: session.completed ? 'line-through' : 'none' }}>
                             {session.taskTitle}
                           </span>
                           {session.subtaskTitle && (
-                            <span
-                              style={{
-                                fontSize: '0.72rem',
-                                color: 'var(--text-muted)',
-                                background: 'var(--bg-subtle)',
-                                padding: '0.1rem 0.4rem',
-                                borderRadius: '3px',
-                              }}
-                            >
+                            <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', background: 'var(--bg-subtle)', padding: '0.1rem 0.35rem', borderRadius: 'var(--radius-xs)' }}>
                               Subtask: {session.subtaskTitle}
                             </span>
                           )}
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                          <span
-                            style={{
-                              fontSize: '0.72rem',
-                              fontWeight: 600,
-                              color: session.subjectColor,
-                              background: 'var(--bg-subtle)',
-                              padding: '0.12rem 0.45rem',
-                              borderRadius: 'var(--radius-sm)',
-                            }}
-                          >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 600, color: session.subjectColor }}>
                             {session.subjectName}
                           </span>
-                          <span className="badge badge-neutral" style={{ textTransform: 'uppercase', fontSize: '0.64rem' }}>
+                          <span className="badge badge-neutral" style={{ textTransform: 'uppercase', fontSize: '0.62rem' }}>
                             {session.taskType}
                           </span>
                         </div>
                       </div>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.85rem',
-                          fontSize: '0.76rem',
-                          color: 'var(--text-muted)',
-                          marginBottom: '0.35rem',
-                        }}
-                      >
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <Clock size={12} /> {session.plannedStart} - {session.plannedEnd} ({session.durationMinutes}m)
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.73rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                        <span className="num-tabular" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                          <Clock size={11} /> {session.plannedStart}–{session.plannedEnd} ({session.durationMinutes}m)
                         </span>
-                        <span>Priority Score: {session.priorityScore}</span>
+                        <span className="num-tabular">Priority: {session.priorityScore}</span>
                       </div>
 
-                      {/* Explainability Callout */}
-                      <div
-                        style={{
-                          fontSize: '0.73rem',
-                          color: 'var(--text-secondary)',
-                          background: 'var(--bg-subtle)',
-                          padding: '0.35rem 0.55rem',
-                          borderRadius: 'var(--radius-sm)',
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: '0.35rem',
-                          lineHeight: 1.35,
-                        }}
-                      >
-                        <Info size={13} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                        <span>
-                          <strong>Why recommended:</strong> {session.reason}
-                        </span>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', background: 'var(--bg-subtle)', padding: '0.35rem 0.55rem', borderRadius: 'var(--radius-xs)', display: 'flex', alignItems: 'flex-start', gap: '0.35rem', lineHeight: 1.35 }}>
+                        <Info size={12} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <span><strong>Why:</strong> {session.reason}</span>
                       </div>
                     </div>
                   ))}

@@ -83,9 +83,9 @@ export function CalendarView({
       </div>
 
       {/* 14-Day Timeline Ribbon */}
-      <div className="card" style={{ padding: '1rem' }}>
+      <div className="surface-panel" style={{ padding: '1rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-          <h3 className="card-title">
+          <h3 className="panel-title">
             <CalendarIcon size={16} color="var(--primary)" /> 14-Day Workload Horizon
           </h3>
           <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Select a day to view scheduled work</span>
@@ -191,11 +191,11 @@ export function CalendarView({
       </div>
 
       {/* Selected Day Details Panel */}
-      <div className="card">
-        <div className="card-header">
+      <div className="surface-panel">
+        <div className="panel-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
             <CalendarIcon size={17} color="var(--primary)" />
-            <h3 className="card-title">
+            <h3 className="panel-title">
               Day Breakdown: {selectedDateFormatted} ({selectedDate})
             </h3>
             {selectedDayScore && (
@@ -242,8 +242,7 @@ export function CalendarView({
                       key={t.id}
                       style={{
                         border: '1px solid var(--border-light)',
-                        borderLeft: `4px solid ${sub?.color || 'var(--primary)'}`,
-                        borderRadius: 'var(--radius-lg)',
+                        borderRadius: 'var(--radius-md)',
                         padding: '0.75rem',
                         background: 'var(--bg-surface)',
                       }}
@@ -289,8 +288,7 @@ export function CalendarView({
                     key={s.id}
                     style={{
                       border: '1px solid var(--border-light)',
-                      borderLeft: `4px solid ${s.subjectColor}`,
-                      borderRadius: 'var(--radius-lg)',
+                      borderRadius: 'var(--radius-md)',
                       padding: '0.75rem',
                       background: 'var(--bg-subtle)',
                     }}

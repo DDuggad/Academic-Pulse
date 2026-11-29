@@ -31,7 +31,7 @@ export function SubjectsView({
 
   if (!selectedSubject) {
     return (
-      <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
+      <div className="surface-panel" style={{ textAlign: 'center', padding: '2rem' }}>
         No subjects enrolled yet.
       </div>
     );
@@ -72,7 +72,7 @@ export function SubjectsView({
       </div>
 
       {/* Subject Selector Tabs */}
-      <div className="card" style={{ padding: '0.65rem 0.85rem' }}>
+      <div className="surface-panel" style={{ padding: '0.65rem 0.85rem' }}>
         <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', paddingBottom: '2px' }}>
           {subjects.map((sub) => {
             const isSelected = sub.id === selectedSubject.id;
@@ -82,11 +82,14 @@ export function SubjectsView({
                 onClick={() => setSelectedSubjectId(sub.id)}
                 className={`btn btn-sm ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
                 style={{
-                  borderLeft: `4px solid ${sub.color}`,
                   whiteSpace: 'nowrap',
                   fontSize: '0.78rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
                 }}
               >
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: sub.color }} />
                 {sub.code}: {sub.name}
               </button>
             );
@@ -95,7 +98,7 @@ export function SubjectsView({
       </div>
 
       {/* Subject Header & KPIs */}
-      <div className="card" style={{ borderLeft: `5px solid ${selectedSubject.color}` }}>
+      <div className="surface-panel">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
@@ -116,7 +119,7 @@ export function SubjectsView({
               <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>
                 Syllabus Covered
               </span>
-              <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary)' }}>
+              <span className="num-tabular" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary)' }}>
                 {syllabusPercent}%
               </span>
             </div>
@@ -124,7 +127,7 @@ export function SubjectsView({
               <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>
                 Average Marks
               </span>
-              <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--success)' }}>
+              <span className="num-tabular" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--success)' }}>
                 {avgMarksPercent !== null ? `${avgMarksPercent}%` : 'N/A'}
               </span>
             </div>
@@ -148,9 +151,9 @@ export function SubjectsView({
       {/* 2-Column Layout: Syllabus Units vs Upcoming & Past Assessments */}
       <div className="grid-2">
         {/* Left Column: Syllabus Units & Topic Checklist */}
-        <div className="card">
-          <div className="card-header">
-            <h3 className="card-title">
+        <div className="surface-panel">
+          <div className="panel-header">
+            <h3 className="panel-title">
               <Layers size={17} color="var(--primary)" /> Syllabus Coverage ({completedTopics}/{totalTopics} Topics)
             </h3>
           </div>
@@ -212,9 +215,9 @@ export function SubjectsView({
         {/* Right Column: Upcoming Activities & Past Marks */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Upcoming Activities for this Subject */}
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">
+          <div className="surface-panel">
+            <div className="panel-header">
+              <h3 className="panel-title">
                 <Calendar size={17} color="var(--primary)" /> Upcoming Deadlines & Tests ({upcomingSubjectTasks.length})
               </h3>
             </div>
@@ -258,9 +261,9 @@ export function SubjectsView({
           </div>
 
           {/* Historical Assessment Results */}
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">
+          <div className="surface-panel">
+            <div className="panel-header">
+              <h3 className="panel-title">
                 <Award size={17} color="var(--success)" /> Past Assessment Marks ({subjectAssessments.length})
               </h3>
             </div>

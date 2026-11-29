@@ -30,7 +30,7 @@ export function Header({
   const navItems = [
     { id: 'dashboard' as const, label: 'Dashboard', icon: Activity },
     { id: 'tasks' as const, label: 'Tasks', icon: CheckSquare, badge: pendingTasksCount },
-    { id: 'plan' as const, label: 'Adaptive Plan', icon: Compass },
+    { id: 'plan' as const, label: 'Plan', icon: Compass },
     { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
     { id: 'calendar' as const, label: 'Calendar', icon: Calendar },
     { id: 'subjects' as const, label: 'Subjects', icon: BookOpen },
@@ -40,17 +40,18 @@ export function Header({
   return (
     <>
       <header className="app-header">
+        {/* Brand */}
         <div className="brand-wrapper" onClick={() => onSelectTab('dashboard')}>
-          <div className="brand-icon">
-            <Activity size={18} strokeWidth={2.5} />
+          <div className="brand-mark">
+            <Activity size={14} strokeWidth={2.5} />
           </div>
-          <div>
-            <div className="brand-title">AcademicPulse</div>
-            <div className="brand-subtitle">Workload & Planning</div>
+          <div className="brand-title">
+            AcademicPulse
+            <span className="brand-badge">CSE Tool</span>
           </div>
         </div>
 
-        {/* Desktop Navigation */}
+        {/* Desktop Nav */}
         <nav className="desktop-nav">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -61,16 +62,16 @@ export function Header({
                 className={`nav-tab-btn ${isActive ? 'active' : ''}`}
                 onClick={() => onSelectTab(item.id)}
               >
-                <Icon size={15} strokeWidth={isActive ? 2.5 : 2} />
+                <Icon size={13} strokeWidth={isActive ? 2.5 : 2} />
                 <span>{item.label}</span>
                 {item.badge !== undefined && item.badge > 0 && (
                   <span
                     style={{
-                      background: isActive ? 'var(--primary)' : 'var(--text-muted)',
-                      color: '#fff',
-                      fontSize: '0.64rem',
-                      borderRadius: 'var(--radius-full)',
-                      padding: '0.1rem 0.4rem',
+                      background: isActive ? 'var(--primary)' : 'var(--bg-hover)',
+                      color: isActive ? '#fff' : 'var(--text-muted)',
+                      fontSize: '0.62rem',
+                      borderRadius: '4px',
+                      padding: '0.1rem 0.35rem',
                       fontWeight: 700,
                       lineHeight: 1,
                     }}
@@ -83,28 +84,28 @@ export function Header({
           })}
         </nav>
 
-        {/* Quick Action Buttons */}
-        <div className="header-actions" style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+        {/* Header Actions */}
+        <div className="header-actions" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
           <button
             className="btn btn-secondary btn-sm"
             onClick={onOpenFeedback}
-            title="Record Student Workload Feedback"
+            title="Record how you are feeling"
           >
-            <MessageSquare size={14} />
-            <span className="btn-label">Feedback</span>
+            <MessageSquare size={13} />
+            <span className="btn-label">Mood</span>
           </button>
           <button
             className="btn btn-primary btn-sm"
             onClick={onOpenNewTask}
-            title="Add Academic Activity"
+            title="Add an academic activity"
           >
-            <Plus size={15} strokeWidth={2.5} />
-            <span className="btn-label">New Activity</span>
+            <Plus size={14} strokeWidth={2.5} />
+            <span className="btn-label">Add Task</span>
           </button>
         </div>
       </header>
 
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Mobile Bottom Nav */}
       <nav className="mobile-bottom-nav">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -122,12 +123,12 @@ export function Header({
                     style={{
                       position: 'absolute',
                       top: '-4px',
-                      right: '-6px',
+                      right: '-7px',
                       background: 'var(--primary)',
                       color: '#fff',
-                      fontSize: '0.55rem',
-                      width: '12px',
-                      height: '12px',
+                      fontSize: '0.56rem',
+                      width: '13px',
+                      height: '13px',
                       borderRadius: '50%',
                       display: 'flex',
                       alignItems: 'center',
@@ -135,7 +136,7 @@ export function Header({
                       fontWeight: 800,
                     }}
                   >
-                    {item.badge}
+                    {item.badge > 9 ? '9+' : item.badge}
                   </span>
                 )}
               </div>

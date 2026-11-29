@@ -6,8 +6,6 @@ import {
   CheckCircle2,
   Clock,
   Compass,
-  Flame,
-  Info,
   MessageSquare,
   Sparkles,
   Zap,
@@ -53,246 +51,176 @@ export function DashboardView({
   const todayStr = new Date().toISOString().split('T')[0];
   const activeTasks = tasks.filter((t) => t.status !== 'completed');
 
-  // Today's scheduled sessions
   const todaysSessions = studyPlan.filter((p) => p.date === todayStr);
   const completedTodayCount = todaysSessions.filter((s) => s.completed).length;
   const todaysPlannedMinutes = todaysSessions.reduce((acc, s) => acc + s.durationMinutes, 0);
 
-  // Today's workload score
   const todayScore = dailyScores.find((d) => d.date === todayStr) || dailyScores[0];
-  const workloadScore = todayScore ? todayScore.weightedScore : 45;
+  const workloadScore = todayScore ? todayScore.weightedScore : 0;
+  const workloadLevel = todayScore?.level || 'Light';
 
-  // Upcoming deadlines sorted
   const upcomingDeadlines = [...activeTasks]
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-    .slice(0, 4);
+    .slice(0, 5);
 
   const subjectMap = new Map<string, Subject>();
   subjects.forEach((s) => subjectMap.set(s.id, s));
 
-  // Date display
-  const currentDateFormatted = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-  });
+  const today = new Date();
+  const dayName = today.toLocaleDateString('en-US', { weekday: 'long' });
+  const dateStr = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+  const workloadColor =
+    workloadLevel === 'Extreme' ? 'var(--danger)'
+    : workloadLevel === 'Heavy' ? 'var(--warning)'
+    : workloadLevel === 'Moderate' ? 'var(--primary)'
+    : 'var(--success)';
 
   return (
-    <div className="view-transition" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* Top Welcome & Quick Pacing Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-        }}
-      >
-        <div>
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            {currentDateFormatted}
-          </span>
-          <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.025em', margin: 0 }}>
-            Academic Overview
-          </h1>
-        </div>
+    <div className="view-transition" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={onOpenFeedback}
-          >
-            <Sparkles size={13} color="var(--primary)" />
-            <span>How are you feeling?</span>
+      {/* Page Header: Date + CTA */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
+        <div>
+          <p style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.2rem' }}>
+            {dayName}, {dateStr}
+          </p>
+          <h1 style={{ fontSize: '1.55rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.03em', lineHeight: 1.2 }}>
+            Overview
+          </h1>
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+            {activeTasks.length > 0
+              ? `${activeTasks.length} active academic items tracked.`
+              : 'Your schedule is clear. Add work to get started.'}
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: '0.4rem' }}>
+          <button className="btn btn-secondary btn-sm" onClick={onOpenFeedback}>
+            <Sparkles size={12} />
+            <span>How are you?</span>
+          </button>
+          <button className="btn btn-primary btn-sm" onClick={onOpenNewTask}>
+            + Add Task
           </button>
         </div>
       </div>
 
-      {/* KPI Cards Strip */}
-      <div className="grid-4">
-        {/* 1. Workload Score */}
-        <div className="card card-interactive">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-              Workload Score
-            </span>
-            <Flame
-              size={17}
-              color={
-                workloadScore >= 75
-                  ? 'var(--danger)'
-                  : workloadScore >= 50
-                    ? 'var(--warning)'
-                    : 'var(--primary)'
-              }
-            />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
-            <span style={{ fontSize: '1.9rem', fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1 }}>
-              {workloadScore}
-            </span>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>/ 100</span>
-          </div>
-          <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span
-              className={`badge ${
-                todayScore?.level === 'Extreme'
-                  ? 'badge-danger'
-                  : todayScore?.level === 'Heavy'
-                    ? 'badge-warning'
-                    : todayScore?.level === 'Moderate'
-                      ? 'badge-primary'
-                      : 'badge-success'
-              }`}
-            >
-              {todayScore?.level || 'Moderate'} Intensity
-            </span>
-          </div>
-        </div>
-
-        {/* 2. Sentiment & Pressure */}
-        <div className="card card-interactive">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-              Student Pressure
-            </span>
-            <Sparkles size={17} color="var(--primary)" />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
+      {/* Integrated Status Overview Strip */}
+      <div className="overview-strip">
+        {/* Workload */}
+        <div className="overview-cell">
+          <div className="overview-cell-label">
+            Today's Workload
             <span
               style={{
-                fontSize: '1.35rem',
-                fontWeight: 800,
-                letterSpacing: '-0.02em',
-                lineHeight: 1.2,
-                color:
-                  sentimentResult?.perceivedPressureLevel === 'Critical'
-                    ? 'var(--danger)'
-                    : sentimentResult?.perceivedPressureLevel === 'High'
-                      ? 'var(--warning)'
-                      : 'var(--success)',
+                width: '7px',
+                height: '7px',
+                borderRadius: '50%',
+                background: workloadColor,
               }}
-            >
-              {sentimentResult?.perceivedPressureLevel || 'Moderate'}
-            </span>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>Pressure</span>
+            />
           </div>
-          <div style={{ marginTop: '0.5rem' }}>
-            <span
-              className={`badge ${
-                sentimentResult?.sentiment === 'positive'
-                  ? 'badge-success'
-                  : sentimentResult?.sentiment === 'negative'
-                    ? 'badge-danger'
-                    : 'badge-neutral'
-              }`}
-            >
-              {sentimentResult?.sentiment ? sentimentResult.sentiment.toUpperCase() : 'NEUTRAL'} ({sentimentResult?.score ?? 0})
+          <div className="overview-cell-value" style={{ color: workloadColor }}>
+            <span className="score-val">{workloadScore}</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', fontFamily: 'inherit', fontWeight: 400 }}>/ 100</span>
+          </div>
+          <div className="overview-cell-sub">
+            <span className="badge badge-neutral" style={{ fontSize: '0.66rem', borderRadius: 'var(--radius-xs)' }}>
+              {workloadLevel} intensity
             </span>
           </div>
         </div>
 
-        {/* 3. Study Sessions Today */}
-        <div className="card card-interactive">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-              Study Plan Today
-            </span>
-            <Clock size={17} color="var(--primary)" />
+        {/* Study Plan */}
+        <div className="overview-cell">
+          <div className="overview-cell-label">
+            Study Plan Today
+            <Clock size={11} color="var(--text-dim)" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
-            <span style={{ fontSize: '1.9rem', fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1 }}>
-              {(todaysPlannedMinutes / 60).toFixed(1)}
-            </span>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>hours planned</span>
+          <div className="overview-cell-value">
+            <span className="score-val">{(todaysPlannedMinutes / 60).toFixed(1)}</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', fontFamily: 'inherit', fontWeight: 400 }}>hours</span>
           </div>
-          <div style={{ marginTop: '0.5rem', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-            <strong>{completedTodayCount}</strong> of <strong>{todaysSessions.length}</strong> sessions completed
+          <div className="overview-cell-sub" style={{ color: 'var(--text-muted)', fontSize: '0.73rem' }}>
+            {completedTodayCount} of {todaysSessions.length} sessions done
           </div>
         </div>
 
-        {/* 4. Active Tasks */}
-        <div className="card card-interactive">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-              Pending Tasks
-            </span>
-            <CheckCircle2 size={17} color="var(--success)" />
+        {/* Pending Tasks */}
+        <div className="overview-cell">
+          <div className="overview-cell-label">
+            Active Tasks
+            <CheckCircle2 size={11} color="var(--text-dim)" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
-            <span style={{ fontSize: '1.9rem', fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1 }}>
-              {activeTasks.length}
-            </span>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>academic items</span>
+          <div className="overview-cell-value">
+            <span className="score-val">{activeTasks.length}</span>
           </div>
-          <div style={{ marginTop: '0.5rem', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-            {(activeTasks.reduce((acc, t) => acc + (t.remainingEffortMinutes || t.estimatedEffortMinutes), 0) / 60).toFixed(1)}h total remaining
+          <div className="overview-cell-sub" style={{ color: 'var(--text-muted)', fontSize: '0.73rem' }}>
+            {(activeTasks.reduce((acc, t) => acc + (t.remainingEffortMinutes || t.estimatedEffortMinutes), 0) / 60).toFixed(1)}h remaining effort
+          </div>
+        </div>
+
+        {/* Sentiment */}
+        <div className="overview-cell" onClick={onOpenFeedback} style={{ cursor: 'pointer' }}>
+          <div className="overview-cell-label">
+            Perceived Pressure
+            <Sparkles size={11} color="var(--text-dim)" />
+          </div>
+          <div
+            className="overview-cell-value"
+            style={{
+              fontSize: '1.15rem',
+              color:
+                sentimentResult?.perceivedPressureLevel === 'Critical' ? 'var(--danger)'
+                : sentimentResult?.perceivedPressureLevel === 'High' ? 'var(--warning)'
+                : 'var(--success)',
+            }}
+          >
+            {sentimentResult?.perceivedPressureLevel || 'Not set'}
+          </div>
+          <div className="overview-cell-sub" style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
+            {latestMood ? `Last: ${new Date(latestMood.timestamp).toLocaleDateString()}` : 'Tap to record mood'}
           </div>
         </div>
       </div>
 
-      {/* High-Pressure Period Alerts (Compact & Expandable) */}
+      {/* Critical Alerts (inline, non-intrusive) */}
       {alerts.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           {alerts.map((alert) => {
             const isExpanded = expandedAlert === alert.id;
             const isCritical = alert.pressureLevel === 'Critical';
-
             return (
               <div
                 key={alert.id}
                 style={{
                   background: isCritical ? 'var(--danger-subtle)' : 'var(--warning-subtle)',
                   border: `1px solid ${isCritical ? 'var(--danger-border)' : 'var(--warning-border)'}`,
-                  borderRadius: 'var(--radius-lg)',
-                  padding: '0.75rem 1rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                  transition: 'all var(--transition-fast)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '0.7rem 1rem',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <AlertTriangle
-                      size={18}
-                      color={isCritical ? 'var(--danger)' : 'var(--warning)'}
-                      style={{ flexShrink: 0 }}
-                    />
-                    <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                    <AlertTriangle size={14} color={isCritical ? 'var(--danger)' : 'var(--warning)'} />
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {alert.message}
                     </span>
                   </div>
                   <button
                     className="btn btn-sm btn-secondary"
                     onClick={() => setExpandedAlert(isExpanded ? null : alert.id)}
-                    style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
+                    style={{ fontSize: '0.7rem', padding: '0.18rem 0.45rem' }}
                   >
-                    {isExpanded ? 'Hide Advice' : 'View Advice'}
+                    {isExpanded ? 'Close' : 'Advice'}
                   </button>
                 </div>
-
                 {isExpanded && (
-                  <div
-                    style={{
-                      marginTop: '0.35rem',
-                      paddingTop: '0.5rem',
-                      borderTop: `1px solid ${isCritical ? 'var(--danger-border)' : 'var(--warning-border)'}`,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.3rem',
-                    }}
-                  >
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                      RECOMMENDED ACTION PLAN:
-                    </span>
+                  <ul style={{ marginTop: '0.5rem', paddingLeft: '1.25rem', fontSize: '0.77rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                     {alert.recommendations.map((rec, i) => (
-                      <span key={i} style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                        • {rec}
-                      </span>
+                      <li key={i}>{rec}</li>
                     ))}
-                  </div>
+                  </ul>
                 )}
               </div>
             );
@@ -300,113 +228,92 @@ export function DashboardView({
         </div>
       )}
 
-      {/* Main Grid: Today's Adaptive Plan & Upcoming Deadlines */}
+      {/* Main Content Grid */}
       <div className="grid-2">
-        {/* Today's Adaptive Plan */}
-        <div className="card">
-          <div className="card-header">
-            <h3 className="card-title">
-              <Compass size={17} color="var(--primary)" /> Today's Adaptive Study Plan
+        {/* Today's Study Sessions */}
+        <div className="surface-panel">
+          <div className="panel-header">
+            <h3 className="panel-title">
+              <Compass size={16} color="var(--primary)" /> Today's Sessions
             </h3>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => onNavigateToTab('plan')}
-            >
-              <span>Full Schedule</span>
-              <ArrowRight size={13} />
+            <button className="btn btn-secondary btn-sm" onClick={() => onNavigateToTab('plan')}>
+              Full Plan <ArrowRight size={12} />
             </button>
           </div>
 
           {todaysSessions.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-dim)' }}>
-              <Compass size={32} style={{ margin: '0 auto 0.5rem', opacity: 0.3 }} />
-              <p style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-muted)' }}>
-                No study sessions scheduled for today.
+            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-dim)' }}>
+              <Compass size={28} style={{ margin: '0 auto 0.5rem', opacity: 0.25 }} />
+              <p style={{ fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.25rem', color: 'var(--text-muted)' }}>
+                No sessions for today
               </p>
-              <p style={{ fontSize: '0.78rem', marginBottom: '1rem' }}>
-                Generate your adaptive study plan to distribute your academic workload.
+              <p style={{ fontSize: '0.76rem', marginBottom: '1rem' }}>
+                Generate your adaptive study plan from the Planner.
               </p>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() => onNavigateToTab('plan')}
-              >
-                Open Adaptive Planner
+              <button className="btn btn-primary btn-sm" onClick={() => onNavigateToTab('plan')}>
+                Open Planner
               </button>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               {todaysSessions.map((session) => (
                 <div
                   key={session.id}
                   style={{
                     border: '1px solid var(--border-light)',
-                    borderLeft: `4px solid ${session.subjectColor}`,
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '0.8rem',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '0.75rem',
                     background: session.completed ? 'var(--bg-subtle)' : 'var(--bg-surface)',
-                    opacity: session.completed ? 0.65 : 1,
-                    transition: 'all var(--transition-fast)',
+                    opacity: session.completed ? 0.6 : 1,
+                    transition: 'opacity var(--transition-fast)',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.3rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
                       <input
                         type="checkbox"
                         checked={session.completed}
                         onChange={() => onTogglePlanItemComplete(session.id)}
-                        style={{
-                          width: '16px',
-                          height: '16px',
-                          cursor: 'pointer',
-                          accentColor: 'var(--primary)',
-                        }}
+                        style={{ width: '14px', height: '14px', cursor: 'pointer', accentColor: 'var(--primary)', flexShrink: 0 }}
                       />
                       <span
                         style={{
-                          fontSize: '0.88rem',
+                          fontSize: '0.86rem',
                           fontWeight: 700,
                           textDecoration: session.completed ? 'line-through' : 'none',
                           color: 'var(--text-primary)',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {session.taskTitle}
                       </span>
                     </div>
-
                     <span
                       style={{
-                        fontSize: '0.7rem',
+                        fontSize: '0.69rem',
                         fontWeight: 600,
                         color: session.subjectColor,
                         background: 'var(--bg-subtle)',
-                        padding: '0.15rem 0.45rem',
-                        borderRadius: 'var(--radius-sm)',
+                        padding: '0.1rem 0.4rem',
+                        borderRadius: 'var(--radius-xs)',
+                        flexShrink: 0,
                       }}
                     >
                       {session.subjectName}
                     </span>
                   </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <Clock size={12} /> {session.plannedStart} - {session.plannedEnd} ({session.durationMinutes}m)
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                    <span className="num-tabular">
+                      {session.plannedStart}–{session.plannedEnd}
                     </span>
-                    <span className="badge badge-neutral" style={{ textTransform: 'uppercase', fontSize: '0.64rem' }}>
+                    <span className="badge badge-neutral" style={{ fontSize: '0.62rem', textTransform: 'uppercase' }}>
                       {session.taskType}
                     </span>
-                  </div>
-
-                  <div
-                    style={{
-                      fontSize: '0.73rem',
-                      color: 'var(--text-muted)',
-                      background: 'var(--bg-subtle)',
-                      padding: '0.35rem 0.55rem',
-                      borderRadius: 'var(--radius-sm)',
-                      lineHeight: 1.35,
-                    }}
-                  >
-                    <strong>Why:</strong> {session.reason}
+                    <span style={{ marginLeft: 'auto', fontStyle: 'italic', color: 'var(--text-dim)', fontSize: '0.7rem' }}>
+                      {session.reason.length > 60 ? session.reason.slice(0, 60) + '…' : session.reason}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -414,161 +321,147 @@ export function DashboardView({
           )}
         </div>
 
-        {/* Immediate Upcoming Deadlines */}
-        <div className="card">
-          <div className="card-header">
-            <h3 className="card-title">
-              <Calendar size={17} color="var(--primary)" /> Next Deadlines & Tests
+        {/* Upcoming Deadlines */}
+        <div className="surface-panel">
+          <div className="panel-header">
+            <h3 className="panel-title">
+              <Calendar size={16} color="var(--primary)" /> Upcoming Deadlines
             </h3>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => onNavigateToTab('tasks')}
-            >
-              <span>View All</span>
-              <ArrowRight size={13} />
+            <button className="btn btn-secondary btn-sm" onClick={() => onNavigateToTab('tasks')}>
+              All Tasks <ArrowRight size={12} />
             </button>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            {upcomingDeadlines.length === 0 ? (
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-dim)', textAlign: 'center', padding: '2rem 1rem' }}>
-                No active tasks found. Click "+ New Activity" to add one.
-              </p>
-            ) : (
-              upcomingDeadlines.map((task) => {
+          {upcomingDeadlines.length === 0 ? (
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-dim)', textAlign: 'center', padding: '2rem 1rem' }}>
+              No active tasks. Add academic work to get started.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {upcomingDeadlines.map((task) => {
                 const sub = subjectMap.get(task.subjectId);
+                const daysUntil = Math.ceil((new Date(task.dueDate).getTime() - Date.now()) / 86400000);
                 return (
                   <div
                     key={task.id}
                     style={{
                       border: '1px solid var(--border-light)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '0.8rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.35rem',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '0.75rem',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                          <span className="badge badge-primary" style={{ textTransform: 'uppercase', fontSize: '0.65rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.3rem' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.1rem', flexWrap: 'wrap' }}>
+                          <span className="badge badge-neutral" style={{ fontSize: '0.62rem', textTransform: 'uppercase' }}>
                             {task.type}
                           </span>
-                          <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                             {task.title}
                           </span>
                         </div>
-                        <span style={{ fontSize: '0.74rem', color: sub?.color || 'var(--text-muted)', fontWeight: 600 }}>
-                          {sub?.code} - {sub?.name}
+                        <span style={{ fontSize: '0.72rem', color: sub?.color || 'var(--text-muted)', fontWeight: 600 }}>
+                          {sub?.code} — {sub?.name}
                         </span>
                       </div>
-                      <span className="badge badge-warning" style={{ fontSize: '0.7rem' }}>
-                        Due {task.dueDate}
+                      <span
+                        className={`badge ${daysUntil <= 2 ? 'badge-danger' : daysUntil <= 5 ? 'badge-warning' : 'badge-neutral'}`}
+                        style={{ fontSize: '0.66rem', whiteSpace: 'nowrap' }}
+                      >
+                        {daysUntil <= 0 ? 'Due today' : daysUntil === 1 ? '1 day' : `${daysUntil}d`}
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                      <span>Weightage: <strong>{task.weightage}%</strong></span>
-                      <span>Difficulty: <strong>{task.difficulty}</strong></span>
-                      <span>Est: <strong>{(task.estimatedEffortMinutes / 60).toFixed(1)}h</strong></span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>{task.weightage}% weight</span>
+                      <span>{(task.estimatedEffortMinutes / 60).toFixed(1)}h est</span>
+                      {task.progress > 0 && (
+                        <span style={{ color: 'var(--success)' }}>{task.progress}% done</span>
+                      )}
                     </div>
 
-                    {/* Progress Bar */}
-                    <div
-                      style={{
-                        width: '100%',
-                        height: '5px',
-                        background: 'var(--bg-subtle)',
-                        borderRadius: '3px',
-                        overflow: 'hidden',
-                        marginTop: '0.15rem',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: `${task.progress}%`,
-                          height: '100%',
-                          background: 'var(--primary)',
-                          borderRadius: '3px',
-                          transition: 'width 0.4s ease',
-                        }}
-                      />
-                    </div>
+                    {task.progress > 0 && (
+                      <div style={{ marginTop: '0.5rem', height: '3px', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            width: `${task.progress}%`,
+                            height: '100%',
+                            background: 'var(--primary)',
+                            borderRadius: 'var(--radius-full)',
+                            transition: 'width 0.4s ease',
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
                 );
-              })
-            )}
-          </div>
+              })}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Bottom Insights Section */}
+      {/* Insights Row */}
       <div className="grid-2">
-        {/* Latest Feedback Insight */}
-        <div className="card">
-          <div className="card-header">
-            <h3 className="card-title">
-              <MessageSquare size={17} color="var(--primary)" /> Student Workload Sentiment
+        {/* Latest Mood */}
+        <div className="surface-panel">
+          <div className="panel-header">
+            <h3 className="panel-title">
+              <MessageSquare size={16} color="var(--primary)" /> Workload Sentiment
             </h3>
             <button className="btn btn-secondary btn-sm" onClick={onOpenFeedback}>
-              + Update
+              Update
             </button>
           </div>
 
           {latestMood ? (
-            <div style={{ background: 'var(--bg-subtle)', padding: '0.85rem', borderRadius: 'var(--radius-lg)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                  {new Date(latestMood.timestamp).toLocaleDateString()} at {new Date(latestMood.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            <div style={{ background: 'var(--bg-subtle)', padding: '0.85rem', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
+                  {new Date(latestMood.timestamp).toLocaleDateString()} at{' '}
+                  {new Date(latestMood.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
                 <span
                   className={`badge ${
-                    latestMood.sentiment === 'positive'
-                      ? 'badge-success'
-                      : latestMood.sentiment === 'negative'
-                        ? 'badge-danger'
-                        : 'badge-neutral'
+                    latestMood.sentiment === 'positive' ? 'badge-success'
+                    : latestMood.sentiment === 'negative' ? 'badge-danger'
+                    : 'badge-neutral'
                   }`}
                 >
                   {latestMood.sentiment.toUpperCase()}
                 </span>
               </div>
-              <p style={{ fontSize: '0.85rem', fontStyle: 'italic', color: 'var(--text-primary)', marginBottom: '0.4rem', lineHeight: 1.4 }}>
-                "{latestMood.optionalText || 'No comment text provided'}"
+              <p style={{ fontSize: '0.84rem', fontStyle: 'italic', color: 'var(--text-primary)', marginBottom: '0.3rem', lineHeight: 1.45 }}>
+                "{latestMood.optionalText || 'No comment provided'}"
               </p>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                Perceived Workload: <strong>{latestMood.perceivedWorkload.replace('_', ' ')}</strong> | State: <strong>{latestMood.moodState}</strong>
-              </div>
+              <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                Perceived load: <strong>{latestMood.perceivedWorkload.replace('_', ' ')}</strong> · State: <strong>{latestMood.moodState}</strong>
+              </p>
             </div>
           ) : (
             <div style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-dim)' }}>
-              <p style={{ fontSize: '0.82rem', marginBottom: '0.5rem' }}>No feedback recorded yet.</p>
-              <button className="btn btn-primary btn-sm" onClick={onOpenFeedback}>
-                Share your workload state
+              <p style={{ fontSize: '0.82rem', marginBottom: '0.75rem' }}>No feedback recorded yet.</p>
+              <button className="btn btn-secondary btn-sm" onClick={onOpenFeedback}>
+                Record workload feeling
               </button>
             </div>
           )}
         </div>
 
-        {/* Workload Pattern Summary */}
-        <div className="card">
-          <div className="card-header">
-            <h3 className="card-title">
-              <Zap size={17} color="var(--primary)" /> Workload Pattern Insights
+        {/* Workload Patterns */}
+        <div className="surface-panel">
+          <div className="panel-header">
+            <h3 className="panel-title">
+              <Zap size={16} color="var(--primary)" /> Workload Patterns
             </h3>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => onNavigateToTab('analytics')}
-            >
-              <span>Full Analytics</span>
-              <ArrowRight size={13} />
+            <button className="btn btn-secondary btn-sm" onClick={() => onNavigateToTab('analytics')}>
+              Analytics <ArrowRight size={12} />
             </button>
           </div>
 
           {patterns.length === 0 ? (
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-dim)', textAlign: 'center', padding: '1.5rem' }}>
-              Workload is currently evenly distributed with no heavy cluster bottlenecks detected.
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textAlign: 'center', padding: '1.5rem' }}>
+              Workload is evenly distributed. No heavy cluster periods detected.
             </p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -577,15 +470,15 @@ export function DashboardView({
                   key={idx}
                   style={{
                     border: '1px solid var(--border-light)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '0.7rem 0.85rem',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '0.65rem 0.8rem',
                     background: pat.severity === 'alert' ? 'var(--danger-subtle)' : 'var(--bg-subtle)',
                   }}
                 >
                   <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.15rem' }}>
                     {pat.title}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.35 }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                     {pat.description}
                   </div>
                 </div>
