@@ -80,7 +80,7 @@ export function DashboardView({
     <div className="view-transition" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
       {/* Page Header: Date + CTA */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
         <div>
           <p style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.2rem' }}>
             {dayName}, {dateStr}
@@ -268,53 +268,68 @@ export function DashboardView({
                     transition: 'opacity var(--transition-fast)',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.3rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', minWidth: 0, flex: 1 }}>
                       <input
                         type="checkbox"
                         checked={session.completed}
                         onChange={() => onTogglePlanItemComplete(session.id)}
-                        style={{ width: '14px', height: '14px', cursor: 'pointer', accentColor: 'var(--primary)', flexShrink: 0 }}
+                        style={{ width: '15px', height: '15px', marginTop: '2px', cursor: 'pointer', accentColor: 'var(--primary)', flexShrink: 0 }}
                       />
-                      <span
-                        style={{
-                          fontSize: '0.86rem',
-                          fontWeight: 700,
-                          textDecoration: session.completed ? 'line-through' : 'none',
-                          color: 'var(--text-primary)',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {session.taskTitle}
-                      </span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <span
+                          style={{
+                            fontSize: '0.86rem',
+                            fontWeight: 700,
+                            textDecoration: session.completed ? 'line-through' : 'none',
+                            color: 'var(--text-primary)',
+                            display: 'block',
+                            wordBreak: 'break-word',
+                            lineHeight: 1.35,
+                          }}
+                        >
+                          {session.taskTitle}
+                        </span>
+                        {session.subtaskTitle && (
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'inline-block', marginTop: '0.15rem' }}>
+                            Subtask: {session.subtaskTitle}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <span
                       style={{
-                        fontSize: '0.69rem',
+                        fontSize: '0.68rem',
                         fontWeight: 600,
                         color: session.subjectColor,
                         background: 'var(--bg-subtle)',
-                        padding: '0.1rem 0.4rem',
+                        padding: '0.12rem 0.4rem',
                         borderRadius: 'var(--radius-xs)',
+                        whiteSpace: 'nowrap',
                         flexShrink: 0,
                       }}
                     >
                       {session.subjectName}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                    <span className="num-tabular">
-                      {session.plannedStart}–{session.plannedEnd}
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.73rem', color: 'var(--text-muted)', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                    <span className="num-tabular" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <Clock size={11} /> {session.plannedStart}–{session.plannedEnd}
+                    </span>
+                    <span className="num-tabular" style={{ color: 'var(--text-dim)' }}>
+                      ({session.durationMinutes}m)
                     </span>
                     <span className="badge badge-neutral" style={{ fontSize: '0.62rem', textTransform: 'uppercase' }}>
                       {session.taskType}
                     </span>
-                    <span style={{ marginLeft: 'auto', fontStyle: 'italic', color: 'var(--text-dim)', fontSize: '0.7rem' }}>
-                      {session.reason.length > 60 ? session.reason.slice(0, 60) + '…' : session.reason}
-                    </span>
                   </div>
+
+                  {session.reason && (
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', background: 'var(--bg-subtle)', padding: '0.3rem 0.5rem', borderRadius: 'var(--radius-xs)', lineHeight: 1.35, wordBreak: 'break-word' }}>
+                      <strong>Why:</strong> {session.reason}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -356,7 +371,7 @@ export function DashboardView({
                           <span className="badge badge-neutral" style={{ fontSize: '0.62rem', textTransform: 'uppercase' }}>
                             {task.type}
                           </span>
-                          <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
                             {task.title}
                           </span>
                         </div>

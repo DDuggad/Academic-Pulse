@@ -194,6 +194,7 @@ export function TasksView({
                             textDecoration: isCompleted ? 'line-through' : 'none',
                             color: 'var(--text-primary)',
                             lineHeight: 1.3,
+                            wordBreak: 'break-word',
                           }}
                         >
                           {task.title}

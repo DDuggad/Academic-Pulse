@@ -247,9 +247,9 @@ export function CalendarView({
                         background: 'var(--bg-surface)',
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                        <span style={{ fontSize: '0.86rem', fontWeight: 700 }}>{t.title}</span>
-                        <span className="badge badge-primary" style={{ textTransform: 'uppercase', fontSize: '0.64rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.25rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+                        <span style={{ fontSize: '0.86rem', fontWeight: 700, wordBreak: 'break-word' }}>{t.title}</span>
+                        <span className="badge badge-primary" style={{ textTransform: 'uppercase', fontSize: '0.64rem', flexShrink: 0 }}>
                           {t.type}
                         </span>
                       </div>
@@ -293,10 +293,10 @@ export function CalendarView({
                       background: 'var(--bg-subtle)',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                      <span style={{ fontSize: '0.86rem', fontWeight: 700 }}>{s.taskTitle}</span>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 700 }}>
-                        {s.plannedStart} - {s.plannedEnd} ({s.durationMinutes}m)
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.25rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: 700, wordBreak: 'break-word' }}>{s.taskTitle}</span>
+                      <span className="num-tabular" style={{ fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 700, flexShrink: 0 }}>
+                        {s.plannedStart}–{s.plannedEnd} ({s.durationMinutes}m)
                       </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', color: 'var(--text-muted)' }}>

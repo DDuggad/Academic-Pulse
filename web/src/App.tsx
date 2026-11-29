@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Toaster, toast } from 'sonner';
 import { ActiveTab, Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
 import { TasksView } from './components/TasksView';
@@ -103,8 +104,10 @@ export function App() {
     let updatedTasks: AcademicTask[];
     if (editingTask) {
       updatedTasks = tasks.map((t) => (t.id === task.id ? task : t));
+      toast.success('Activity updated');
     } else {
       updatedTasks = [task, ...tasks];
+      toast.success('Activity added and schedule refreshed');
     }
     setTasks(updatedTasks);
     LocalStorageRepository.saveTasks(updatedTasks);
@@ -123,9 +126,11 @@ export function App() {
     const updatedPlan = studyPlan.filter((p) => p.taskId !== taskId);
     setStudyPlan(updatedPlan);
     LocalStorageRepository.saveStudyPlan(updatedPlan);
+    toast.info('Activity deleted');
   };
 
   const handleToggleTaskStatus = (taskId: string) => {
+    let statusMessage = '';
     const updatedTasks = tasks.map((t) => {
       if (t.id === taskId) {
         const isNowCompleted = t.status !== 'completed';
@@ -133,6 +138,7 @@ export function App() {
         const updatedProgress = isNowCompleted ? 100 : 0;
         const updatedRemaining = isNowCompleted ? 0 : t.estimatedEffortMinutes;
         const completionDate = isNowCompleted ? new Date().toISOString().split('T')[0] : undefined;
+        statusMessage = isNowCompleted ? 'Activity completed!' : 'Activity marked active';
 
         // Mark all subtasks completed if task is completed
         const updatedSubtasks = t.subtasks.map((st) => ({
@@ -154,6 +160,7 @@ export function App() {
 
     setTasks(updatedTasks);
     LocalStorageRepository.saveTasks(updatedTasks);
+    if (statusMessage) toast.success(statusMessage);
     runAdaptiveScheduler(updatedTasks, subjects, capacity, latestMood);
   };
 
@@ -188,6 +195,7 @@ export function App() {
   const handleRecordFeedback = (mood: MoodCheckIn) => {
     const updatedMoods = LocalStorageRepository.addMoodCheckIn(mood);
     setMoods(updatedMoods);
+    toast.success('Mood logged — adaptive study plan updated');
     // Adapt scheduling immediately based on new mood and pressure level!
     runAdaptiveScheduler(tasks, subjects, capacity, mood);
   };
@@ -219,6 +227,7 @@ export function App() {
     );
     setStudyPlan(updatedPlan);
     LocalStorageRepository.saveStudyPlan(updatedPlan);
+    toast.success('Session status updated');
   };
 
   // Syllabus Topic Completion Toggle
@@ -241,23 +250,27 @@ export function App() {
 
     setSubjects(updatedSubjects);
     LocalStorageRepository.saveSubjects(updatedSubjects);
+    toast.success('Topic completion updated');
   };
 
   // Settings & Storage Actions
   const handleSaveCapacity = (newCapacity: UserCapacitySettings) => {
     setCapacity(newCapacity);
     LocalStorageRepository.saveCapacitySettings(newCapacity);
+    toast.success('Study availability settings saved');
     runAdaptiveScheduler(tasks, subjects, newCapacity, latestMood);
   };
 
   const handleResetSampleData = () => {
     LocalStorageRepository.resetToSampleData();
-    window.location.reload();
+    toast.info('Resetting to default CSE sample curriculum...');
+    setTimeout(() => window.location.reload(), 400);
   };
 
   const handleClearAllData = () => {
     LocalStorageRepository.clearAllData();
-    window.location.reload();
+    toast.info('All data cleared');
+    setTimeout(() => window.location.reload(), 400);
   };
 
   const handleExportJson = () => {
@@ -269,10 +282,17 @@ export function App() {
     link.download = `academicpulse_backup_${new Date().toISOString().split('T')[0]}.json`;
     link.click();
     URL.revokeObjectURL(url);
+    toast.success('Offline backup exported');
   };
 
   const handleImportJson = (jsonStr: string) => {
-    return LocalStorageRepository.importFullDataJson(jsonStr);
+    const success = LocalStorageRepository.importFullDataJson(jsonStr);
+    if (success) {
+      toast.success('Backup restored successfully!');
+    } else {
+      toast.error('Failed to import backup. Please ensure the file is valid JSON.');
+    }
+    return success;
   };
 
   const pendingTasksCount = tasks.filter((t) => t.status !== 'completed').length;
@@ -408,6 +428,9 @@ export function App() {
         onClose={() => setIsFeedbackModalOpen(false)}
         onSubmit={handleRecordFeedback}
       />
+
+      {/* Sonner Toast Provider */}
+      <Toaster position="top-right" richColors closeButton />
     </div>
   );
 }

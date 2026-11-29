@@ -251,25 +251,27 @@ export function AdaptivePlannerView({
                         transition: 'opacity var(--transition-fast)',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.3rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', minWidth: 0, flex: 1 }}>
                           <input
                             type="checkbox"
                             checked={session.completed}
                             onChange={() => onTogglePlanItemComplete(session.id)}
-                            style={{ width: '14px', height: '14px', cursor: 'pointer', accentColor: 'var(--primary)' }}
+                            style={{ width: '15px', height: '15px', marginTop: '2px', cursor: 'pointer', accentColor: 'var(--primary)', flexShrink: 0 }}
                           />
-                          <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', textDecoration: session.completed ? 'line-through' : 'none' }}>
-                            {session.taskTitle}
-                          </span>
-                          {session.subtaskTitle && (
-                            <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', background: 'var(--bg-subtle)', padding: '0.1rem 0.35rem', borderRadius: 'var(--radius-xs)' }}>
-                              Subtask: {session.subtaskTitle}
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', textDecoration: session.completed ? 'line-through' : 'none', wordBreak: 'break-word', display: 'block', lineHeight: 1.35 }}>
+                              {session.taskTitle}
                             </span>
-                          )}
+                            {session.subtaskTitle && (
+                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', background: 'var(--bg-subtle)', padding: '0.1rem 0.35rem', borderRadius: 'var(--radius-xs)', display: 'inline-block', marginTop: '0.2rem' }}>
+                                Subtask: {session.subtaskTitle}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
                           <span style={{ fontSize: '0.7rem', fontWeight: 600, color: session.subjectColor }}>
                             {session.subjectName}
                           </span>
@@ -279,7 +281,7 @@ export function AdaptivePlannerView({
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.73rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.73rem', color: 'var(--text-muted)', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
                         <span className="num-tabular" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                           <Clock size={11} /> {session.plannedStart}–{session.plannedEnd} ({session.durationMinutes}m)
                         </span>

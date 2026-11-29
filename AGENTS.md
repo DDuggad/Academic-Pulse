@@ -849,7 +849,8 @@ Suggested format:
 - Historical analytics: `Completed (Subject-wise performance, average marks, on-time submission rate, estimated vs actual effort error)`
 - Subject analysis: `Completed (Dedicated view with syllabus coverage, units, topic checklists, upcoming tasks, past marks)`
 - Mood/sentiment feature: `Completed (Local sentiment NLP lexicon, positive/neutral/negative classification with score, perceived pressure level, non-clinical study tips)`
-- Notifications: `Completed (High-pressure cluster alerts & deadline advisories)`
+- Notifications: `Completed (High-pressure cluster alerts, deadline advisories & Sonner toast notification system)`
+- UI/UX & Mobile Design: `Completed (Mobile-first responsive architecture, zero horizontal viewport overflow, Emil Kowalski interaction physics, clean editorial design system)`
 - Automated tests: `Completed (10 comprehensive unit and integration tests passing in vitest)`
 
 Replace `Not started` with the real implementation state as development progresses.

@@ -172,11 +172,11 @@ export function SubjectsView({
                     background: 'var(--bg-surface)',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-                    <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.45rem', flexWrap: 'wrap', gap: '0.35rem' }}>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
                       Unit {unit.unitNumber}: {unit.title}
                     </span>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 600 }}>
+                    <span className="num-tabular" style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 600, flexShrink: 0 }}>
                       {unitCompleted} / {unit.topics.length} done
                     </span>
                   </div>
@@ -237,21 +237,23 @@ export function SubjectsView({
                       padding: '0.7rem 0.8rem',
                       display: 'flex',
                       justifyContent: 'space-between',
-                      alignItems: 'center',
+                      alignItems: 'flex-start',
+                      flexWrap: 'wrap',
+                      gap: '0.4rem',
                     }}
                   >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.15rem' }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.15rem', flexWrap: 'wrap' }}>
                         <span className="badge badge-primary" style={{ textTransform: 'uppercase', fontSize: '0.64rem' }}>
                           {t.type}
                         </span>
-                        <span style={{ fontSize: '0.86rem', fontWeight: 700 }}>{t.title}</span>
+                        <span style={{ fontSize: '0.86rem', fontWeight: 700, wordBreak: 'break-word' }}>{t.title}</span>
                       </div>
                       <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                         Weightage: {t.weightage}% | Effort: {(t.estimatedEffortMinutes / 60).toFixed(1)}h
                       </span>
                     </div>
-                    <span className="badge badge-warning" style={{ fontSize: '0.68rem' }}>
+                    <span className="badge badge-warning" style={{ fontSize: '0.68rem', flexShrink: 0 }}>
                       Due {t.dueDate}
                     </span>
                   </div>
@@ -285,22 +287,24 @@ export function SubjectsView({
                         padding: '0.7rem 0.8rem',
                         display: 'flex',
                         justifyContent: 'space-between',
-                        alignItems: 'center',
+                        alignItems: 'flex-start',
+                        flexWrap: 'wrap',
+                        gap: '0.4rem',
                       }}
                     >
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.15rem' }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.15rem', flexWrap: 'wrap' }}>
                           <span className="badge badge-neutral" style={{ textTransform: 'uppercase', fontSize: '0.64rem' }}>
                             {a.assessmentType}
                           </span>
-                          <span style={{ fontSize: '0.86rem', fontWeight: 700 }}>{a.title}</span>
+                          <span style={{ fontSize: '0.86rem', fontWeight: 700, wordBreak: 'break-word' }}>{a.title}</span>
                         </div>
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
                           Completed on {a.date}
                         </span>
                       </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <span style={{ fontSize: '0.92rem', fontWeight: 800 }}>
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <span className="num-tabular" style={{ fontSize: '0.92rem', fontWeight: 800 }}>
                           {a.marksObtained} / {a.maxMarks}
                         </span>
                         <span

@@ -149,69 +149,72 @@ export function AnalyticsView({
             </div>
 
             {/* Visual Bar Graph */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: `repeat(${dailyScores.length}, minmax(0, 1fr))`,
-                gap: '0.45rem',
-                alignItems: 'flex-end',
-                height: '170px',
-                paddingTop: '20px',
-                paddingBottom: '8px',
-                borderBottom: '1px solid var(--border-light)',
-              }}
-            >
-              {dailyScores.map((score) => {
-                const heightPercent = Math.max(10, Math.min(100, score.weightedScore));
-                const barColor =
-                  score.level === 'Extreme'
-                    ? 'var(--danger)'
-                    : score.level === 'Heavy'
-                      ? 'var(--warning)'
-                      : score.level === 'Moderate'
-                        ? 'var(--primary)'
-                        : 'var(--success)';
+            <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', paddingBottom: '4px' }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${dailyScores.length}, minmax(32px, 1fr))`,
+                  minWidth: '440px',
+                  gap: '0.45rem',
+                  alignItems: 'flex-end',
+                  height: '170px',
+                  paddingTop: '20px',
+                  paddingBottom: '8px',
+                  borderBottom: '1px solid var(--border-light)',
+                }}
+              >
+                {dailyScores.map((score) => {
+                  const heightPercent = Math.max(10, Math.min(100, score.weightedScore));
+                  const barColor =
+                    score.level === 'Extreme'
+                      ? 'var(--danger)'
+                      : score.level === 'Heavy'
+                        ? 'var(--warning)'
+                        : score.level === 'Moderate'
+                          ? 'var(--primary)'
+                          : 'var(--success)';
 
-                const isHovered = hoveredBar?.date === score.date;
+                  const isHovered = hoveredBar?.date === score.date;
 
-                return (
-                  <div
-                    key={score.date}
-                    onMouseEnter={() => setHoveredBar(score)}
-                    onMouseLeave={() => setHoveredBar(null)}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      height: '100%',
-                      justifyContent: 'flex-end',
-                      cursor: 'pointer',
-                      transition: 'transform var(--transition-fast)',
-                      transform: isHovered ? 'scaleY(1.04)' : 'none',
-                    }}
-                  >
-                    <span style={{ fontSize: '0.66rem', fontWeight: 800, color: barColor, marginBottom: '2px' }}>
-                      {score.weightedScore}
-                    </span>
+                  return (
                     <div
+                      key={score.date}
+                      onMouseEnter={() => setHoveredBar(score)}
+                      onMouseLeave={() => setHoveredBar(null)}
                       style={{
-                        width: '100%',
-                        maxWidth: '26px',
-                        height: `${heightPercent}%`,
-                        background: barColor,
-                        borderRadius: 'var(--radius-xs) var(--radius-xs) 0 0',
-                        transition: 'height 0.3s ease',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        height: '100%',
+                        justifyContent: 'flex-end',
+                        cursor: 'pointer',
+                        transition: 'transform var(--transition-fast)',
+                        transform: isHovered ? 'scaleY(1.04)' : 'none',
                       }}
-                    />
-                    <span style={{ fontSize: '0.64rem', color: 'var(--text-dim)', marginTop: '4px' }}>
-                      {score.dayName}
-                    </span>
-                    <span style={{ fontSize: '0.58rem', color: 'var(--text-dim)' }}>
-                      {score.date.slice(8)}
-                    </span>
-                  </div>
-                );
-              })}
+                    >
+                      <span className="num-tabular" style={{ fontSize: '0.66rem', fontWeight: 800, color: barColor, marginBottom: '2px' }}>
+                        {score.weightedScore}
+                      </span>
+                      <div
+                        style={{
+                          width: '100%',
+                          maxWidth: '26px',
+                          height: `${heightPercent}%`,
+                          background: barColor,
+                          borderRadius: 'var(--radius-xs) var(--radius-xs) 0 0',
+                          transition: 'height 0.3s ease',
+                        }}
+                      />
+                      <span style={{ fontSize: '0.64rem', color: 'var(--text-dim)', marginTop: '4px' }}>
+                        {score.dayName}
+                      </span>
+                      <span className="num-tabular" style={{ fontSize: '0.58rem', color: 'var(--text-dim)' }}>
+                        {score.date.slice(8)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Active Hover Detail */}
