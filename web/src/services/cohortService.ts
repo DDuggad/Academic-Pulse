@@ -760,11 +760,21 @@ export class CohortService {
         last_synced: new Date().toISOString(),
       }));
 
-      // Test inserting or updating into Supabase
-      const { error } = await supabase.from('participants').upsert(
+      // Sync into Supabase student_cohort table
+      const { error } = await supabase.from('student_cohort').upsert(
         summaries.map((s) => ({
           id: s.user_id,
           name: s.name,
+          student_id: s.student_id,
+          department: s.department,
+          semester: s.semester,
+          current_workload_score: s.workload_score,
+          average_marks: s.average_marks,
+          perceived_pressure: s.perceived_pressure,
+          burnout_risk_index: s.burnout_risk_index,
+          completed_tasks: s.completed_tasks,
+          pending_tasks: s.pending_tasks,
+          last_synced: new Date().toISOString(),
         })),
         { onConflict: 'id' }
       );

@@ -842,7 +842,9 @@ Suggested format:
 - Android app: `Deferred until web app is finalized (per user directive)`
 - Web app: `Completed (React 19 + TypeScript + Vite, modern clean design system, offline-first)`
 - Local database: `Completed (Offline-first LocalStorageRepository with user-scoped isolation and full JSON export/import backup)`
-- Authentication & Supabase Integration: `Completed (Configured with Supabase credentials, resilient offline-first hybrid auth, Google SSO & Email/Password, clean empty defaults)`
+- Authentication & Supabase Integration: `Completed (Configured with Supabase project megpftaoyjwyaziwdhqy, 22 seeded accounts in auth, Google OAuth & Email/Password, clean empty registration defaults)`
+- Firebase Integration & Custom Claims: `Completed (Firebase Cloud Functions in functions/index.js adding role: authenticated custom claim for Supabase RLS compatibility, backfill script, and deployment guide)`
+- Database Migrations & Schemas: `Completed (PostgreSQL schemas in supabase/migrations for profiles, student_cohort, academic_tasks, mood_checkins, and assessment_results with RLS policies)`
 - Unauthenticated Visitor Experience: `Completed (Dedicated, high-craft Landing Page with 3-Factor Adaptive Scheduler showcase, live interactive auth box, and Researcher Console quick access)`
 - Data Privacy & Decoupled Roles: `Completed (Scrubbed all hardcoded personal student information; Admin decoupled from faculty into independent multi-institution Workload Analyst; student cohort data serves as empirical background telemetry without persona selector on open)`
 - Multi-User Data Isolation: `Completed (User-scoped storage keys for tasks, study plans, sentiment check-ins, assessment marks, and availability)`

@@ -133,6 +133,15 @@ export function App() {
         setActiveTab('admin');
       }
     }
+
+    // Initialize Supabase session & listen for Google OAuth callbacks / cloud session restore
+    AuthService.initSession((cloudUser) => {
+      setCurrentUser(cloudUser);
+      loadUserDataFor(cloudUser);
+      if (cloudUser.role === 'admin') {
+        setActiveTab('admin');
+      }
+    });
   }, []);
 
   const latestMood = moods[0];

@@ -282,4 +282,80 @@ export class AuthService {
     }
     return null;
   }
+
+  /**
+   * Initializes Supabase session and sets up auth state change listener
+   * Handles Google OAuth redirects and persisted cloud sessions
+   */
+  public static async initSession(
+    onUserLoaded?: (user: UserProfile) => void
+  ): Promise<UserProfile | null> {
+    try {
+      // 1. Check existing Supabase session (e.g. from Google OAuth callback)
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        const u = session.user;
+        const email = (u.email || '').trim().toLowerCase();
+        const isAdmin = email.includes('admin') || email.includes('analyst');
+        const meta = u.user_metadata || {};
+
+        const profile: UserProfile = {
+          id: u.id,
+          email,
+          name: meta.name || meta.full_name || email.split('@')[0],
+          studentId: meta.studentId || (isAdmin ? 'RES-01' : 'STU-' + u.id.slice(0, 4)),
+          department: meta.department || (isAdmin ? 'Academic Analytics' : 'Computer Science & Engineering'),
+          semester: meta.semester || (isAdmin ? 0 : 5),
+          targetGpa: meta.targetGpa || (isAdmin ? 10.0 : 8.5),
+          dailyTargetHours: isAdmin ? 8.0 : 3.5,
+          avatarColor: meta.avatar_color || (isAdmin ? '#059669' : '#3b49df'),
+          role: isAdmin ? 'admin' : 'student',
+          createdAt: u.created_at || new Date().toISOString(),
+          bio: meta.bio,
+        };
+
+        this.saveProfile(profile);
+        this.setActiveUser(profile);
+        if (onUserLoaded) onUserLoaded(profile);
+        return profile;
+      }
+    } catch (e) {
+      console.warn('Supabase session initialization notice:', e);
+    }
+
+    // 2. Listen to subsequent auth events (e.g. Google OAuth hash exchange)
+    try {
+      supabase.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'SIGNED_IN' && session?.user) {
+          const u = session.user;
+          const email = (u.email || '').trim().toLowerCase();
+          const isAdmin = email.includes('admin') || email.includes('analyst');
+          const meta = u.user_metadata || {};
+
+          const profile: UserProfile = {
+            id: u.id,
+            email,
+            name: meta.name || meta.full_name || email.split('@')[0],
+            studentId: meta.studentId || (isAdmin ? 'RES-01' : 'STU-' + u.id.slice(0, 4)),
+            department: meta.department || (isAdmin ? 'Academic Analytics' : 'Computer Science & Engineering'),
+            semester: meta.semester || (isAdmin ? 0 : 5),
+            targetGpa: meta.targetGpa || (isAdmin ? 10.0 : 8.5),
+            dailyTargetHours: isAdmin ? 8.0 : 3.5,
+            avatarColor: meta.avatar_color || (isAdmin ? '#059669' : '#3b49df'),
+            role: isAdmin ? 'admin' : 'student',
+            createdAt: u.created_at || new Date().toISOString(),
+            bio: meta.bio,
+          };
+
+          this.saveProfile(profile);
+          this.setActiveUser(profile);
+          if (onUserLoaded) onUserLoaded(profile);
+        }
+      });
+    } catch {
+      // offline fallback
+    }
+
+    return this.getActiveUser();
+  }
 }

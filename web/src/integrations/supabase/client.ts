@@ -1,12 +1,12 @@
 import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
 import { UserProfile, UserRole } from '../../types';
 
-// Supabase configuration from E:\Hackathon\Synaptrix\.env
+// Supabase configuration
 export const SUPABASE_URL =
-  import.meta.env.VITE_SUPABASE_URL || 'https://swxltavrqpeisbebsyon.supabase.co';
+  import.meta.env.VITE_SUPABASE_URL || 'https://megpftaoyjwyaziwdhqy.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY =
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  'sb_publishable_puInzLUySIUcCq8464K6Aw_5UJd_FEu';
+  'sb_publishable_0r7XZVUg_Lb1fRVUJF3SXQ_cWAhc5Ml';
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
