@@ -1,20 +1,6 @@
 import React, { useState } from 'react';
 import {
-  AlertCircle,
-  Award,
-  BookOpen,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  GraduationCap,
   LogOut,
-  Mail,
-  Phone,
-  Shield,
-  Sparkles,
-  TrendingUp,
-  User,
-  Users,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -27,7 +13,6 @@ interface ProfileModalProps {
   user: UserProfile;
   stats?: UserStats;
   onUpdateUser: (updated: UserProfile) => void;
-  onOpenSwitchUser: () => void;
   onSignOut: () => void;
 }
 
@@ -37,7 +22,6 @@ export function ProfileModal({
   user,
   stats,
   onUpdateUser,
-  onOpenSwitchUser,
   onSignOut,
 }: ProfileModalProps) {
   const [name, setName] = useState(user.name);
@@ -119,7 +103,7 @@ export function ProfileModal({
                     border: `1px solid ${user.role === 'admin' ? 'var(--success-border)' : 'var(--primary-border)'}`,
                   }}
                 >
-                  {user.role}
+                  {user.role === 'admin' ? 'Workload Analyst' : 'Student'}
                 </span>
               </div>
               <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
@@ -319,17 +303,6 @@ export function ProfileModal({
             }}
           >
             <div style={{ display: 'flex', gap: '0.4rem' }}>
-              <button
-                type="button"
-                className="btn btn-sm btn-secondary"
-                onClick={() => {
-                  onClose();
-                  onOpenSwitchUser();
-                }}
-              >
-                <Users size={13} />
-                <span>Switch Persona</span>
-              </button>
               <button
                 type="button"
                 className="btn btn-sm btn-secondary"

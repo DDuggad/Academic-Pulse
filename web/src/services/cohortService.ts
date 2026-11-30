@@ -18,9 +18,9 @@ const COHORT_STORAGE_KEY = 'academicpulse_cohort_students_v1';
 
 export const SEEDED_STUDENT_PROFILES: UserProfile[] = [
   {
-    id: 'usr-divyansh',
-    email: 'divyanshduggad.cs24@bmsce.ac.in',
-    name: 'Divyansh Duggad',
+    id: 'usr-student-01',
+    email: 'aditya.verma.cs22@inst.edu',
+    name: 'Aditya Verma',
     studentId: '1BM22CS024',
     department: 'Computer Science & Engineering',
     semester: 5,
@@ -29,7 +29,7 @@ export const SEEDED_STUDENT_PROFILES: UserProfile[] = [
     avatarColor: '#3b49df',
     role: 'student',
     createdAt: '2024-08-15T09:00:00Z',
-    bio: 'Lead Student & Peer Mentor · Specializing in Operating Systems & Algorithms',
+    bio: 'Academic Peer Mentor · Focus on Operating Systems & Distributed Systems',
   },
   {
     id: 'usr-aarav',

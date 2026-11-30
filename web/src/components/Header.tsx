@@ -5,12 +5,12 @@ import {
   Calendar,
   CheckSquare,
   Compass,
+  LogOut,
   MessageSquare,
   Plus,
   Settings,
   Shield,
   User,
-  Users,
 } from 'lucide-react';
 import { UserProfile } from '../types';
 
@@ -32,7 +32,8 @@ interface HeaderProps {
   pendingTasksCount: number;
   currentUser: UserProfile;
   onOpenProfile: () => void;
-  onOpenLogin: () => void;
+  onOpenLogin?: () => void;
+  onSignOut: () => void;
 }
 
 export function Header({
@@ -43,8 +44,10 @@ export function Header({
   pendingTasksCount,
   currentUser,
   onOpenProfile,
-  onOpenLogin,
+  onSignOut,
 }: HeaderProps) {
+  const isAdmin = currentUser.role === 'admin';
+
   const navItems = [
     { id: 'dashboard' as const, label: 'Dashboard', icon: Activity },
     { id: 'tasks' as const, label: 'Tasks', icon: CheckSquare, badge: pendingTasksCount },
@@ -52,7 +55,7 @@ export function Header({
     { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
     { id: 'calendar' as const, label: 'Calendar', icon: Calendar },
     { id: 'subjects' as const, label: 'Subjects', icon: BookOpen },
-    { id: 'admin' as const, label: 'Cohort Admin', icon: Shield, badgeHighlight: true },
+    ...(isAdmin ? [{ id: 'admin' as const, label: 'Cohort Analytics', icon: Shield, badgeHighlight: true }] : []),
     { id: 'settings' as const, label: 'Settings', icon: Settings },
   ];
 
@@ -61,8 +64,6 @@ export function Header({
     .map((n) => n[0])
     .join('')
     .substring(0, 2);
-
-  const isAdmin = currentUser.role === 'admin';
 
   return (
     <>
@@ -195,21 +196,11 @@ export function Header({
                 border: `1px solid ${isAdmin ? 'var(--success-border)' : 'var(--primary-border)'}`,
               }}
             >
-              {isAdmin ? 'Dean' : 'Student'}
+              {isAdmin ? 'Analyst' : 'Student'}
             </span>
           </button>
 
-          {/* Switch User Quick Persona Trigger */}
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={onOpenLogin}
-            title="Switch User / 20 Seeded Personas"
-            style={{ padding: '0.35rem 0.5rem' }}
-          >
-            <Users size={13} />
-            <span className="btn-label">Switch</span>
-          </button>
-
+          {/* Quick Mood Logging */}
           <button
             className="btn btn-secondary btn-sm"
             onClick={onOpenFeedback}
@@ -219,6 +210,7 @@ export function Header({
             <span className="btn-label">Mood</span>
           </button>
 
+          {/* Add Task Button (Primary for student) */}
           <button
             className="btn btn-primary btn-sm"
             onClick={onOpenNewTask}
@@ -226,6 +218,17 @@ export function Header({
           >
             <Plus size={14} strokeWidth={2.5} />
             <span className="btn-label">Add Task</span>
+          </button>
+
+          {/* Sign Out Button */}
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={onSignOut}
+            title="Sign out of current account"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <LogOut size={13} />
+            <span className="btn-label">Sign Out</span>
           </button>
         </div>
       </header>

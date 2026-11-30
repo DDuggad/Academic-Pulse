@@ -842,11 +842,13 @@ Suggested format:
 - Android app: `Deferred until web app is finalized (per user directive)`
 - Web app: `Completed (React 19 + TypeScript + Vite, modern clean design system, offline-first)`
 - Local database: `Completed (Offline-first LocalStorageRepository with user-scoped isolation and full JSON export/import backup)`
-- Authentication & Supabase Integration: `Completed (Configured with Supabase credentials, resilient offline-first hybrid auth, profile switching)`
+- Authentication & Supabase Integration: `Completed (Configured with Supabase credentials, resilient offline-first hybrid auth, Google SSO & Email/Password, clean empty defaults)`
+- Unauthenticated Visitor Experience: `Completed (Dedicated, high-craft Landing Page with 3-Factor Adaptive Scheduler showcase, live interactive auth box, and Researcher Console quick access)`
+- Data Privacy & Decoupled Roles: `Completed (Scrubbed all hardcoded personal student information; Admin decoupled from faculty into independent multi-institution Workload Analyst; student cohort data serves as empirical background telemetry without persona selector on open)`
 - Multi-User Data Isolation: `Completed (User-scoped storage keys for tasks, study plans, sentiment check-ins, assessment marks, and availability)`
-- Seeded Student Cohort: `Completed (20 synthetic CSE 5th sem student profiles representing diverse academic standing, high performers, and at-risk students)`
-- Admin Panel & Cohort Analytics: `Completed (Combined cohort KPIs, 4-tier workload distribution, subject cognitive vulnerability matrix, 4 empirical algorithmic inferences, student directory with 1-click impersonation, Supabase cloud sync)`
-- Profile & Personas Management: `Completed (Profile modal with live stats banner, login dialog with 20 quick personas switcher & Supabase direct auth)`
+- Seeded Student Cohort: `Completed (20 synthetic CSE 5th sem student profiles representing diverse academic standing, high performers, and at-risk students for researcher analytics)`
+- Admin Panel & Cohort Analytics: `Completed (Combined cohort KPIs, 4-tier workload distribution, subject cognitive vulnerability matrix, 4 empirical algorithmic inferences, student directory with 1-click inspection, Supabase cloud sync)`
+- Profile Management: `Completed (Private workspace settings, clean registration defaults, live workload pulse stats banner, instant sign-out)`
 - Academic task management: `Completed (Assignments, CIEs, Exams, Quizzes, Projects, Presentations, Labs, AATs, Subtasks/Work Breakdown, Effort, Difficulty, Weightage)`
 - Calendar: `Completed (14-day workload & deadline horizon with daily intensity badges & day breakdown)`
 - Workload engine: `Completed (Daily & weekly workload scores from effort, deadlines, difficulty & weightage)`

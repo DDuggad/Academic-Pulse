@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { ActiveTab, Header } from './components/Header';
+import { LandingPageView } from './components/LandingPageView';
 import { DashboardView } from './components/DashboardView';
 import { TasksView } from './components/TasksView';
 import { AdaptivePlannerView } from './components/AdaptivePlannerView';
@@ -27,7 +28,8 @@ import {
 } from './services/storageService';
 import {
   AuthService,
-  DEFAULT_STUDENT_PROFILE,
+  DEFAULT_ADMIN_PROFILE,
+  DEFAULT_DEMO_STUDENT,
 } from './services/authService';
 import {
   CohortService,
@@ -46,9 +48,9 @@ import {
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
 
-  // Active user profile
-  const [currentUser, setCurrentUser] = useState<UserProfile>(() => {
-    return AuthService.getActiveUser() || DEFAULT_STUDENT_PROFILE;
+  // Active user profile (null = unauthenticated visitor)
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    return AuthService.getActiveUser();
   });
 
   // Application state (scoped to active user)
@@ -79,8 +81,12 @@ export function App() {
     let userAssessments = LocalStorageRepository.getAssessmentResults(user.id);
     let loadedPlan = LocalStorageRepository.getStudyPlan(user.id);
 
-    // If student from the 20-cohort has no custom tasks saved yet, load their realistic profile data
-    if (user.role === 'student' && (!userTasks || userTasks.length === 0)) {
+    // If student from the 20-cohort or demo student has no custom tasks saved yet, load realistic demo data
+    const isSeedOrDemo =
+      user.id === DEFAULT_DEMO_STUDENT.id ||
+      CohortService.getCohortData().some((c) => c.profile.id === user.id);
+
+    if (user.role === 'student' && isSeedOrDemo && (!userTasks || userTasks.length === 0)) {
       const seeded = CohortService.generateStudentData(user);
       userTasks = seeded.tasks;
       userMoods = seeded.moods;
@@ -99,7 +105,7 @@ export function App() {
     setCapacity(userCap);
     setAssessments(userAssessments);
 
-    // Auto-generate schedule if plan empty
+    // Auto-generate schedule if plan empty and tasks exist
     if (loadedPlan.length === 0 && userTasks.length > 0) {
       const todayStr = new Date().toISOString().split('T')[0];
       const result = generateAdaptiveSchedule(userTasks, userSubs, {
@@ -119,15 +125,13 @@ export function App() {
 
   // Initialize data on mount
   useEffect(() => {
-    const active = AuthService.getActiveUser() || DEFAULT_STUDENT_PROFILE;
-    setCurrentUser(active);
-    loadUserDataFor(active);
-
-    // Prompt user on first open per user directive
-    const hasPrompted = sessionStorage.getItem('academicpulse_login_prompted');
-    if (!hasPrompted) {
-      setIsLoginModalOpen(true);
-      sessionStorage.setItem('academicpulse_login_prompted', 'true');
+    const active = AuthService.getActiveUser();
+    if (active) {
+      setCurrentUser(active);
+      loadUserDataFor(active);
+      if (active.role === 'admin') {
+        setActiveTab('admin');
+      }
     }
   }, []);
 
@@ -148,6 +152,7 @@ export function App() {
 
   // Compute active user stats for ProfileModal
   const currentUserStats = useMemo(() => {
+    if (!currentUser) return undefined;
     const fromCohort = CohortService.getCohortData().find((c) => c.profile.id === currentUser.id);
     if (fromCohort) return fromCohort.stats;
 
@@ -169,10 +174,11 @@ export function App() {
       burnoutRiskIndex: Math.round(currentScore * 0.4 + 40 * 0.3 + 10 * 0.3),
       lastActive: new Date().toISOString(),
     };
-  }, [currentUser.id, tasks, dailyScores, studyPlan]);
+  }, [currentUser, tasks, dailyScores, studyPlan]);
 
   // Task Operations
   const handleSaveTask = (task: AcademicTask) => {
+    if (!currentUser) return;
     let updatedTasks: AcademicTask[];
     if (editingTask) {
       updatedTasks = tasks.map((t) => (t.id === task.id ? task : t));
@@ -190,6 +196,7 @@ export function App() {
   };
 
   const handleDeleteTask = (taskId: string) => {
+    if (!currentUser) return;
     if (!confirm('Are you sure you want to delete this task?')) return;
     const updatedTasks = tasks.filter((t) => t.id !== taskId);
     setTasks(updatedTasks);
@@ -202,6 +209,7 @@ export function App() {
   };
 
   const handleToggleTaskStatus = (taskId: string) => {
+    if (!currentUser) return;
     let statusMessage = '';
     const updatedTasks = tasks.map((t) => {
       if (t.id === taskId) {
@@ -237,6 +245,7 @@ export function App() {
   };
 
   const handleToggleSubtask = (taskId: string, subtaskId: string) => {
+    if (!currentUser) return;
     const updatedTasks = tasks.map((t) => {
       if (t.id === taskId) {
         const updatedSubtasks = t.subtasks.map((st) =>
@@ -265,6 +274,7 @@ export function App() {
 
   // Student Feedback Operations
   const handleRecordFeedback = (mood: MoodCheckIn) => {
+    if (!currentUser) return;
     const updatedMoods = LocalStorageRepository.addMoodCheckIn(mood, currentUser.id);
     setMoods(updatedMoods);
     toast.success('Mood logged — adaptive study plan updated');
@@ -278,6 +288,7 @@ export function App() {
     currentCapacity: UserCapacitySettings,
     mood?: MoodCheckIn
   ) => {
+    if (!currentUser) return;
     const today = new Date().toISOString().split('T')[0];
     const result = generateAdaptiveSchedule(currentTasks, currentSubjects, {
       startDate: today,
@@ -293,6 +304,7 @@ export function App() {
   };
 
   const handleTogglePlanItemComplete = (planId: string) => {
+    if (!currentUser) return;
     const updatedPlan = studyPlan.map((p) =>
       p.id === planId ? { ...p, completed: !p.completed } : p
     );
@@ -303,6 +315,7 @@ export function App() {
 
   // Syllabus Topic Completion Toggle
   const handleToggleTopicCompletion = (subjectId: string, unitId: string, topicId: string) => {
+    if (!currentUser) return;
     const updatedSubjects = subjects.map((sub) => {
       if (sub.id === subjectId) {
         const updatedUnits = sub.syllabusUnits.map((unit) => {
@@ -326,6 +339,7 @@ export function App() {
 
   // Settings & Storage Actions
   const handleSaveCapacity = (newCapacity: UserCapacitySettings) => {
+    if (!currentUser) return;
     setCapacity(newCapacity);
     LocalStorageRepository.saveCapacitySettings(newCapacity, currentUser.id);
     toast.success('Study availability settings saved');
@@ -333,18 +347,21 @@ export function App() {
   };
 
   const handleResetSampleData = () => {
+    if (!currentUser) return;
     LocalStorageRepository.resetToSampleData(currentUser.id);
-    toast.info('Resetting to default CSE sample curriculum...');
+    toast.info('Resetting to default curriculum...');
     setTimeout(() => window.location.reload(), 400);
   };
 
   const handleClearAllData = () => {
+    if (!currentUser) return;
     LocalStorageRepository.clearAllData(currentUser.id);
     toast.info('All data cleared');
     setTimeout(() => window.location.reload(), 400);
   };
 
   const handleExportJson = () => {
+    if (!currentUser) return;
     const jsonStr = LocalStorageRepository.exportFullDataJson();
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -357,6 +374,7 @@ export function App() {
   };
 
   const handleImportJson = (jsonStr: string) => {
+    if (!currentUser) return false;
     const success = LocalStorageRepository.importFullDataJson(jsonStr);
     if (success) {
       toast.success('Backup restored successfully!');
@@ -367,23 +385,61 @@ export function App() {
     return success;
   };
 
-  // Impersonate student from Admin Panel
+  // Impersonate / inspect student from Admin Panel
   const handleImpersonateStudent = (studentProfile: UserProfile) => {
     AuthService.setActiveUser(studentProfile);
     setCurrentUser(studentProfile);
     loadUserDataFor(studentProfile);
     setActiveTab('dashboard');
-    toast.success(`Impersonating ${studentProfile.name} (${studentProfile.studentId})`);
+    toast.success(`Inspecting student workspace: ${studentProfile.name} (${studentProfile.studentId})`);
   };
 
-  // Handle successful login or persona selection
+  // Handle successful login
   const handleLoginSuccess = (profile: UserProfile) => {
     setCurrentUser(profile);
     loadUserDataFor(profile);
     if (profile.role === 'admin') {
       setActiveTab('admin');
+    } else {
+      setActiveTab('dashboard');
     }
   };
+
+  // Handle Sign Out
+  const handleSignOut = async () => {
+    await AuthService.signOut();
+    setCurrentUser(null);
+    setTasks([]);
+    setSubjects([]);
+    setStudyPlan([]);
+    setMoods([]);
+    setAssessments([]);
+    toast.info('Signed out. Returned to landing page.');
+  };
+
+  // Unauthenticated Visitor Gate: Render Landing Page
+  if (!currentUser) {
+    return (
+      <>
+        <LandingPageView onLoginSuccess={handleLoginSuccess} />
+        <Toaster
+          position="top-right"
+          richColors
+          closeButton
+          expand
+          toastOptions={{
+            style: {
+              fontFamily: 'var(--font-sans)',
+              fontSize: '0.82rem',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border-medium)',
+              boxShadow: 'var(--shadow-md)',
+            },
+          }}
+        />
+      </>
+    );
+  }
 
   const pendingTasksCount = tasks.filter((t) => t.status !== 'completed').length;
 
@@ -400,7 +456,7 @@ export function App() {
         pendingTasksCount={pendingTasksCount}
         currentUser={currentUser}
         onOpenProfile={() => setIsProfileModalOpen(true)}
-        onOpenLogin={() => setIsLoginModalOpen(true)}
+        onSignOut={handleSignOut}
       />
 
       <main className="content-wrapper">
@@ -528,7 +584,7 @@ export function App() {
         onSubmit={handleRecordFeedback}
       />
 
-      {/* Login & 20 Seeded Personas Selector Modal */}
+      {/* Login & Authentication Modal */}
       <LoginModal
         isOpen={isLoginModalOpen}
         onClose={() => setIsLoginModalOpen(false)}
@@ -543,14 +599,7 @@ export function App() {
         user={currentUser}
         stats={currentUserStats}
         onUpdateUser={(updated) => setCurrentUser(updated)}
-        onOpenSwitchUser={() => setIsLoginModalOpen(true)}
-        onSignOut={() => {
-          AuthService.signOut();
-          const fallback = DEFAULT_STUDENT_PROFILE;
-          setCurrentUser(fallback);
-          loadUserDataFor(fallback);
-          toast.info('Signed out. Switched to primary student session.');
-        }}
+        onSignOut={handleSignOut}
       />
 
       {/* Sonner Toast Notification System */}

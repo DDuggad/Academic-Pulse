@@ -466,7 +466,7 @@ export class LocalStorageRepository {
   }
 
   private static getUserKey(baseKey: string, userId?: string): string {
-    const activeUserId = userId || safeStorage.getItem('academicpulse_active_user_id') || 'usr-divyansh';
+    const activeUserId = userId || safeStorage.getItem('academicpulse_active_user_id') || 'guest';
     return `${baseKey}_${activeUserId}`;
   }
 

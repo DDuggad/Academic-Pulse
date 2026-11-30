@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CohortService, SEEDED_STUDENT_PROFILES } from './cohortService';
-import { AuthService, DEFAULT_ADMIN_PROFILE, DEFAULT_STUDENT_PROFILE } from './authService';
+import { AuthService, DEFAULT_ADMIN_PROFILE, DEFAULT_DEMO_STUDENT } from './authService';
 import { LocalStorageRepository } from './storageService';
 
 describe('CohortService & Multi-User Architecture', () => {
@@ -129,12 +129,12 @@ describe('CohortService & Multi-User Architecture', () => {
   });
 
   it('should support switching between student and admin profiles in AuthService', () => {
-    AuthService.setActiveUser(DEFAULT_STUDENT_PROFILE);
+    AuthService.setActiveUser(DEFAULT_DEMO_STUDENT);
     expect(AuthService.getActiveUser()?.role).toBe('student');
-    expect(AuthService.getActiveUser()?.name).toBe('Divyansh Duggad');
+    expect(AuthService.getActiveUser()?.name).toBe('Alex Rivera');
 
     AuthService.setActiveUser(DEFAULT_ADMIN_PROFILE);
     expect(AuthService.getActiveUser()?.role).toBe('admin');
-    expect(AuthService.getActiveUser()?.name).toBe('Dr. R. K. Sharma');
+    expect(AuthService.getActiveUser()?.name).toBe('Workload Systems Analyst');
   });
 });

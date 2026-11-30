@@ -5,37 +5,36 @@ import { safeStorage } from './storageService';
 const ACTIVE_USER_KEY = 'academicpulse_active_user_id';
 const PROFILES_REGISTRY_KEY = 'academicpulse_profiles_registry';
 
-// Default primary student account
-export const DEFAULT_STUDENT_PROFILE: UserProfile = {
-  id: 'usr-divyansh',
-  email: 'divyanshduggad.cs24@bmsce.ac.in',
-  name: 'Divyansh Duggad',
-  studentId: '1BM22CS024',
+// Demo student account for testing
+export const DEFAULT_DEMO_STUDENT: UserProfile = {
+  id: 'usr-demo-student',
+  email: 'student.demo@academicpulse.edu',
+  name: 'Alex Rivera',
+  studentId: 'STU-2024-001',
   department: 'Computer Science & Engineering',
   semester: 5,
-  targetGpa: 9.4,
-  dailyTargetHours: 4.0,
+  targetGpa: 8.8,
+  dailyTargetHours: 3.5,
   avatarColor: '#3b49df',
   role: 'student',
   createdAt: '2024-08-15T09:00:00Z',
-  phone: '+91 7898538631',
-  bio: 'CSE 5th Semester · Specializing in Systems, Algorithms & AI Workload Optimization',
+  bio: 'CSE 5th Semester · Exploring Adaptive Workload Scheduling',
 };
 
-// Default Admin account
+// Default Independent Workload Analyst account (for cross-institute cohort analytics)
 export const DEFAULT_ADMIN_PROFILE: UserProfile = {
-  id: 'usr-admin-dean',
-  email: 'dean.academics@academicpulse.edu',
-  name: 'Dr. R. K. Sharma',
-  studentId: 'FAC-CSE-01',
-  department: 'Academic Planning & Deanery',
+  id: 'usr-admin-analyst',
+  email: 'analyst@academicpulse.io',
+  name: 'Workload Systems Analyst',
+  studentId: 'RES-01',
+  department: 'Cross-Institute Workload Research Lab',
   semester: 0,
   targetGpa: 10.0,
   dailyTargetHours: 8.0,
   avatarColor: '#059669',
   role: 'admin',
   createdAt: '2023-01-10T08:00:00Z',
-  bio: 'Dean of Academic Affairs & Professor of Computer Science',
+  bio: 'Multi-Institution Academic Workload Analytics & Empirical Scheduling Evaluator',
 };
 
 export class AuthService {
@@ -62,7 +61,7 @@ export class AuthService {
       console.warn('Failed to parse profiles registry from storage', e);
     }
     // Initialize default registry if empty
-    const initial = [DEFAULT_STUDENT_PROFILE, DEFAULT_ADMIN_PROFILE];
+    const initial = [DEFAULT_ADMIN_PROFILE, DEFAULT_DEMO_STUDENT];
     this.saveProfilesRegistry(initial);
     return initial;
   }
@@ -73,16 +72,10 @@ export class AuthService {
 
   public static getActiveUser(): UserProfile | null {
     const activeId = safeStorage.getItem(ACTIVE_USER_KEY);
+    if (!activeId) return null;
     const registry = this.getProfilesRegistry();
-
-    if (activeId) {
-      const found = registry.find((u) => u.id === activeId);
-      if (found) return found;
-    }
-
-    // Default to the primary student profile if not set
-    this.setActiveUser(DEFAULT_STUDENT_PROFILE);
-    return DEFAULT_STUDENT_PROFILE;
+    const found = registry.find((u) => u.id === activeId);
+    return found || null;
   }
 
   public static setActiveUser(user: UserProfile) {
@@ -110,6 +103,7 @@ export class AuthService {
 
   public static async signIn(email: string, password?: string): Promise<{ user: UserProfile; isOnline: boolean }> {
     const trimmedEmail = email.trim().toLowerCase();
+    const isAdmin = trimmedEmail.includes('admin') || trimmedEmail.includes('analyst');
 
     // 1. Try Supabase Auth first
     let isOnline = false;
@@ -127,13 +121,13 @@ export class AuthService {
             id: data.user.id,
             email: data.user.email || trimmedEmail,
             name: data.user.user_metadata?.name || trimmedEmail.split('@')[0],
-            studentId: data.user.user_metadata?.studentId || '1BM22CS' + Math.floor(100 + Math.random() * 900),
-            department: data.user.user_metadata?.department || 'Computer Science & Engineering',
-            semester: data.user.user_metadata?.semester || 5,
-            targetGpa: data.user.user_metadata?.targetGpa || 8.5,
-            dailyTargetHours: 3.5,
-            avatarColor: '#3b49df',
-            role: trimmedEmail.includes('admin') || trimmedEmail.includes('dean') ? 'admin' : 'student',
+            studentId: data.user.user_metadata?.studentId || (isAdmin ? 'RES-01' : 'STU-' + Math.floor(1000 + Math.random() * 9000)),
+            department: data.user.user_metadata?.department || (isAdmin ? 'Academic Analytics' : 'Computer Science & Engineering'),
+            semester: data.user.user_metadata?.semester || (isAdmin ? 0 : 5),
+            targetGpa: data.user.user_metadata?.targetGpa || (isAdmin ? 10.0 : 8.5),
+            dailyTargetHours: isAdmin ? 8.0 : 3.5,
+            avatarColor: isAdmin ? '#059669' : '#3b49df',
+            role: isAdmin ? 'admin' : 'student',
             createdAt: new Date().toISOString(),
           };
           this.setActiveUser(userProfile);
@@ -154,23 +148,67 @@ export class AuthService {
     }
 
     // If new user signing in locally, create their profile immediately
-    const isSpecialAdmin = trimmedEmail.includes('admin') || trimmedEmail.includes('dean');
     const newProfile: UserProfile = {
       id: `usr-${Date.now()}`,
       email: trimmedEmail,
       name: trimmedEmail.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-      studentId: isSpecialAdmin ? 'FAC-CSE-09' : '1BM22CS' + Math.floor(100 + Math.random() * 900),
-      department: 'Computer Science & Engineering',
-      semester: isSpecialAdmin ? 0 : 5,
-      targetGpa: isSpecialAdmin ? 10.0 : 8.5,
-      dailyTargetHours: 3.5,
-      avatarColor: isSpecialAdmin ? '#059669' : '#3b49df',
-      role: isSpecialAdmin ? 'admin' : 'student',
+      studentId: isAdmin ? 'RES-01' : 'STU-' + Math.floor(1000 + Math.random() * 9000),
+      department: isAdmin ? 'Academic Analytics' : 'Computer Science & Engineering',
+      semester: isAdmin ? 0 : 5,
+      targetGpa: isAdmin ? 10.0 : 8.5,
+      dailyTargetHours: isAdmin ? 8.0 : 3.5,
+      avatarColor: isAdmin ? '#059669' : '#3b49df',
+      role: isAdmin ? 'admin' : 'student',
       createdAt: new Date().toISOString(),
     };
 
     this.setActiveUser(newProfile);
     return { user: newProfile, isOnline };
+  }
+
+  public static async signInWithGoogle(): Promise<{ user: UserProfile; isOnline: boolean }> {
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+        },
+      });
+      if (!error && data?.url && typeof window !== 'undefined') {
+        window.location.href = data.url;
+        return { user: DEFAULT_DEMO_STUDENT, isOnline: true };
+      }
+    } catch {
+      // Offline fallback
+    }
+
+    // Offline / Demo Google Auth Simulation
+    const googleUser: UserProfile = {
+      id: `usr-google-${Date.now()}`,
+      email: 'student.google@university.edu',
+      name: 'Google Student Account',
+      studentId: 'STU-GOOG-' + Math.floor(100 + Math.random() * 900),
+      department: 'Computer Science & Engineering',
+      semester: 5,
+      targetGpa: 8.5,
+      dailyTargetHours: 3.5,
+      avatarColor: '#4285f4',
+      role: 'student',
+      createdAt: new Date().toISOString(),
+      bio: 'Authenticated via Google Workspace SSO',
+    };
+    this.setActiveUser(googleUser);
+    return { user: googleUser, isOnline: false };
+  }
+
+  public static loginAsDemoStudent(): UserProfile {
+    this.setActiveUser(DEFAULT_DEMO_STUDENT);
+    return DEFAULT_DEMO_STUDENT;
+  }
+
+  public static loginAsAdmin(): UserProfile {
+    this.setActiveUser(DEFAULT_ADMIN_PROFILE);
+    return DEFAULT_ADMIN_PROFILE;
   }
 
   public static async signUp(
@@ -204,18 +242,18 @@ export class AuthService {
       // Offline fallback
     }
 
-    const isSpecialAdmin = details?.role === 'admin' || trimmedEmail.includes('admin') || trimmedEmail.includes('dean');
+    const isAdmin = details?.role === 'admin' || trimmedEmail.includes('admin') || trimmedEmail.includes('analyst');
     const newProfile: UserProfile = {
       id: `usr-${Date.now()}`,
       email: trimmedEmail,
       name: details?.name?.trim() || trimmedEmail.split('@')[0].replace(/[._]/g, ' '),
-      studentId: details?.studentId?.trim() || (isSpecialAdmin ? 'FAC-CSE-09' : '1BM22CS' + Math.floor(100 + Math.random() * 900)),
-      department: details?.department?.trim() || 'Computer Science & Engineering',
-      semester: details?.semester || (isSpecialAdmin ? 0 : 5),
-      targetGpa: details?.targetGpa || (isSpecialAdmin ? 10.0 : 8.5),
-      dailyTargetHours: details?.dailyTargetHours || 3.5,
-      avatarColor: details?.avatarColor || (isSpecialAdmin ? '#059669' : '#3b49df'),
-      role: (details?.role as UserRole) || (isSpecialAdmin ? 'admin' : 'student'),
+      studentId: details?.studentId?.trim() || (isAdmin ? 'RES-01' : 'STU-' + Math.floor(1000 + Math.random() * 9000)),
+      department: details?.department?.trim() || (isAdmin ? 'Academic Analytics' : 'Computer Science & Engineering'),
+      semester: details?.semester || (isAdmin ? 0 : 5),
+      targetGpa: details?.targetGpa || (isAdmin ? 10.0 : 8.5),
+      dailyTargetHours: details?.dailyTargetHours || (isAdmin ? 8.0 : 3.5),
+      avatarColor: details?.avatarColor || (isAdmin ? '#059669' : '#3b49df'),
+      role: (details?.role as UserRole) || (isAdmin ? 'admin' : 'student'),
       createdAt: new Date().toISOString(),
       bio: details?.bio,
       phone: details?.phone,
