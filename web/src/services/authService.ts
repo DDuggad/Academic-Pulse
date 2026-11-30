@@ -251,44 +251,46 @@ export class AuthService {
   }
 
   /**
-   * Attempts Google OAuth sign-in via Supabase.
-   * Catches unsupported provider error if Google OAuth is disabled in the Supabase Dashboard,
-   * returning clear and actionable guidance.
+   * Initiates Google OAuth sign-in via Supabase.
+   * Redirects the browser to Google's authentication consent screen.
+   * Does NOT return a mock user or log anyone in until Google returns valid credentials.
    */
-  public static async signInWithGoogle(): Promise<{ user: UserProfile; isOnline: boolean }> {
-    try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+  public static async signInWithGoogle(): Promise<void> {
+    const redirectTo =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}`
+        : undefined;
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'select_account',
         },
-      });
+      },
+    });
 
-      if (error) {
-        const errorMsg = error.message || '';
-        const isUnsupported =
-          errorMsg.toLowerCase().includes('unsupported provider') ||
-          errorMsg.toLowerCase().includes('provider is not enabled') ||
-          (error as any).code === 400 ||
-          (error as any).status === 400;
+    if (error) {
+      const errorMsg = error.message || '';
+      const isUnsupported =
+        errorMsg.toLowerCase().includes('unsupported provider') ||
+        errorMsg.toLowerCase().includes('provider is not enabled') ||
+        (error as any).code === 400 ||
+        (error as any).status === 400;
 
-        if (isUnsupported) {
-          throw new Error(
-            'Google Sign-In is not enabled on this Supabase project. To enable it, navigate to Supabase Dashboard > Authentication > Providers > Google, enable it, and configure your OAuth Client ID. In the meantime, please sign in or register with Email and Password.'
-          );
-        }
-        throw new Error(errorMsg || 'Google sign-in request failed.');
+      if (isUnsupported) {
+        throw new Error(
+          'Google Sign-In is not enabled on this Supabase project. To enable it, navigate to Supabase Dashboard > Authentication > Providers > Google, enable it, and configure your OAuth Client ID. In the meantime, please sign in or register with Email and Password.'
+        );
       }
+      throw new Error(errorMsg || 'Google sign-in request failed.');
+    }
 
-      if (data?.url && typeof window !== 'undefined') {
-        window.location.href = data.url;
-        return { user: DEFAULT_DEMO_STUDENT, isOnline: true };
-      }
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        throw err;
-      }
-      throw new Error('Google sign-in could not be completed. Please use email and password.');
+    if (data?.url && typeof window !== 'undefined') {
+      window.location.assign(data.url);
+      return;
     }
 
     throw new Error('Google OAuth did not provide a redirection URL.');
@@ -456,6 +458,7 @@ export class AuthService {
 
         this.saveProfile(profile);
         this.setActiveUser(profile);
+        LocalStorageRepository.initializeIfEmpty(profile.id);
         if (onUserLoaded) onUserLoaded(profile);
         return profile;
       }
@@ -489,6 +492,7 @@ export class AuthService {
 
           this.saveProfile(profile);
           this.setActiveUser(profile);
+          LocalStorageRepository.initializeIfEmpty(profile.id);
           if (onUserLoaded) onUserLoaded(profile);
         }
       });

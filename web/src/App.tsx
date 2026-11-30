@@ -133,8 +133,13 @@ export function App() {
 
   // Initialize data on mount
   useEffect(() => {
+    const isOAuthCallback =
+      typeof window !== 'undefined' &&
+      (window.location.hash.includes('access_token') ||
+        window.location.search.includes('code='));
+
     const active = AuthService.getActiveUser();
-    if (active) {
+    if (active && !isOAuthCallback) {
       setCurrentUser(active);
       loadUserDataFor(active);
       if (active.role === 'admin') {
@@ -148,6 +153,13 @@ export function App() {
       loadUserDataFor(cloudUser);
       if (cloudUser.role === 'admin') {
         setActiveTab('admin');
+      } else {
+        setActiveTab('dashboard');
+      }
+
+      if (isOAuthCallback) {
+        toast.success(`Signed in with Google as ${cloudUser.name}!`);
+        window.history.replaceState(null, '', window.location.pathname);
       }
     });
   }, []);

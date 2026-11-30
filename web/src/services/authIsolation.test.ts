@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AuthService, DEFAULT_ADMIN_PROFILE, DEFAULT_DEMO_STUDENT } from './authService';
 import { LocalStorageRepository } from './storageService';
 
@@ -115,5 +115,31 @@ describe('Strict Authentication, Password Enforcement & Profile Data Isolation',
     expect(tasksA.length).toBe(1);
     expect(tasksA[0].title).toBe('User A Private Assignment');
     expect(tasksB.length).toBe(0); // User B remains completely clean and unaffected!
+  });
+
+  it('should initiate Google OAuth redirect without bypassing auth or logging in as mock student', async () => {
+    // Before Google sign in, ensure active user is not unexpectedly set
+    await AuthService.signOut();
+    expect(AuthService.getActiveUser()).toBeNull();
+
+    const assignMock = vi.fn();
+    (globalThis as any).window = {
+      location: {
+        origin: 'http://localhost:5173',
+        pathname: '/',
+        assign: assignMock,
+      },
+    };
+
+    try {
+      await AuthService.signInWithGoogle();
+      // Should have attempted redirect to Google OAuth URL without setting active user
+      expect(assignMock).toHaveBeenCalled();
+      expect(assignMock.mock.calls[0][0]).toContain('supabase.co/auth/v1/authorize?provider=google');
+      // Must NOT have logged in as demo student or set any active user!
+      expect(AuthService.getActiveUser()).toBeNull();
+    } finally {
+      delete (globalThis as any).window;
+    }
   });
 });

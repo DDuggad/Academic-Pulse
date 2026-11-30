@@ -89,14 +89,13 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     try {
-      const { user } = await AuthService.signInWithGoogle();
-      toast.success(`Signed in as ${user.name}`);
-      onLoginSuccess(user);
-      onClose();
+      toast.loading('Redirecting to Google Sign-In...', { id: 'google-oauth' });
+      await AuthService.signInWithGoogle();
+      // Browser will navigate to accounts.google.com for authentication
     } catch (err: unknown) {
+      toast.dismiss('google-oauth');
       const msg = err instanceof Error ? err.message : 'Google sign-in could not be completed.';
       toast.error(msg, { duration: 6000 });
-    } finally {
       setIsLoading(false);
     }
   };
