@@ -378,52 +378,145 @@ export const INITIAL_SAMPLE_MOODS: MoodCheckIn[] = [
   },
 ];
 
+// In-memory fallback map for environments without window.localStorage (Node/SSR/Vitest)
+const memoryStore = new Map<string, string>();
+
+export const safeStorage = {
+  getItem(key: string): string | null {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return window.localStorage.getItem(key);
+      }
+      if (typeof localStorage !== 'undefined') {
+        return localStorage.getItem(key);
+      }
+    } catch {
+      // fallback
+    }
+    return memoryStore.get(key) ?? null;
+  },
+  setItem(key: string, value: string): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(key, value);
+        return;
+      }
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, value);
+        return;
+      }
+    } catch {
+      // fallback
+    }
+    memoryStore.set(key, value);
+  },
+  removeItem(key: string): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.removeItem(key);
+        return;
+      }
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(key);
+        return;
+      }
+    } catch {
+      // fallback
+    }
+    memoryStore.delete(key);
+  },
+  clear(): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.clear();
+        return;
+      }
+      if (typeof localStorage !== 'undefined') {
+        localStorage.clear();
+        return;
+      }
+    } catch {
+      // fallback
+    }
+    memoryStore.clear();
+  },
+};
+
 /**
  * Robust Local Storage repository with JSON serialization & sample data initialization
  */
 export class LocalStorageRepository {
   private static getItem<T>(key: string, fallback: T): T {
     try {
-      const data = localStorage.getItem(key);
-      if (!data) return fallback;
+      const data = safeStorage.getItem(key);
+      if (data === null || data === undefined) return fallback;
       return JSON.parse(data) as T;
     } catch (err) {
-      console.warn(`Failed reading ${key} from localStorage`, err);
+      console.warn(`Failed reading ${key} from storage`, err);
       return fallback;
     }
   }
 
   private static setItem<T>(key: string, value: T): void {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      safeStorage.setItem(key, JSON.stringify(value));
     } catch (err) {
-      console.error(`Failed writing ${key} to localStorage`, err);
+      console.error(`Failed writing ${key} to storage`, err);
     }
   }
 
-  public static initializeIfEmpty(): void {
-    const initialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
-    if (!initialized) {
-      this.setItem(STORAGE_KEYS.SUBJECTS, INITIAL_SAMPLE_SUBJECTS);
-      this.setItem(STORAGE_KEYS.TASKS, INITIAL_SAMPLE_TASKS);
-      this.setItem(STORAGE_KEYS.MOODS, INITIAL_SAMPLE_MOODS);
-      this.setItem(STORAGE_KEYS.ASSESSMENTS, INITIAL_SAMPLE_ASSESSMENTS);
-      this.setItem(STORAGE_KEYS.CAPACITY, DEFAULT_CAPACITY);
-      localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+  private static getUserKey(baseKey: string, userId?: string): string {
+    const activeUserId = userId || safeStorage.getItem('academicpulse_active_user_id') || 'usr-divyansh';
+    return `${baseKey}_${activeUserId}`;
+  }
+
+  public static initializeIfEmpty(userId?: string): void {
+    const uKey = this.getUserKey(STORAGE_KEYS.TASKS, userId);
+    const hasUserTasks = safeStorage.getItem(uKey);
+    const initialized = safeStorage.getItem(STORAGE_KEYS.INITIALIZED);
+
+    if (!initialized || !hasUserTasks) {
+      this.setItem(this.getUserKey(STORAGE_KEYS.SUBJECTS, userId), INITIAL_SAMPLE_SUBJECTS);
+      this.setItem(uKey, INITIAL_SAMPLE_TASKS);
+      this.setItem(this.getUserKey(STORAGE_KEYS.MOODS, userId), INITIAL_SAMPLE_MOODS);
+      this.setItem(this.getUserKey(STORAGE_KEYS.ASSESSMENTS, userId), INITIAL_SAMPLE_ASSESSMENTS);
+      this.setItem(this.getUserKey(STORAGE_KEYS.CAPACITY, userId), DEFAULT_CAPACITY);
+      // Also keep un-scoped base for legacy backward compatibility
+      if (!initialized) {
+        this.setItem(STORAGE_KEYS.SUBJECTS, INITIAL_SAMPLE_SUBJECTS);
+        this.setItem(STORAGE_KEYS.TASKS, INITIAL_SAMPLE_TASKS);
+        this.setItem(STORAGE_KEYS.MOODS, INITIAL_SAMPLE_MOODS);
+        this.setItem(STORAGE_KEYS.ASSESSMENTS, INITIAL_SAMPLE_ASSESSMENTS);
+        this.setItem(STORAGE_KEYS.CAPACITY, DEFAULT_CAPACITY);
+        safeStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+      }
     }
   }
 
-  public static resetToSampleData(): void {
+  public static resetToSampleData(userId?: string): void {
+    this.setItem(this.getUserKey(STORAGE_KEYS.SUBJECTS, userId), INITIAL_SAMPLE_SUBJECTS);
+    this.setItem(this.getUserKey(STORAGE_KEYS.TASKS, userId), INITIAL_SAMPLE_TASKS);
+    this.setItem(this.getUserKey(STORAGE_KEYS.MOODS, userId), INITIAL_SAMPLE_MOODS);
+    this.setItem(this.getUserKey(STORAGE_KEYS.ASSESSMENTS, userId), INITIAL_SAMPLE_ASSESSMENTS);
+    this.setItem(this.getUserKey(STORAGE_KEYS.CAPACITY, userId), DEFAULT_CAPACITY);
+    this.setItem(this.getUserKey(STORAGE_KEYS.STUDY_PLAN, userId), []);
+    // Also reset base keys
     this.setItem(STORAGE_KEYS.SUBJECTS, INITIAL_SAMPLE_SUBJECTS);
     this.setItem(STORAGE_KEYS.TASKS, INITIAL_SAMPLE_TASKS);
     this.setItem(STORAGE_KEYS.MOODS, INITIAL_SAMPLE_MOODS);
     this.setItem(STORAGE_KEYS.ASSESSMENTS, INITIAL_SAMPLE_ASSESSMENTS);
     this.setItem(STORAGE_KEYS.CAPACITY, DEFAULT_CAPACITY);
     this.setItem(STORAGE_KEYS.STUDY_PLAN, []);
-    localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+    safeStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
   }
 
-  public static clearAllData(): void {
+  public static clearAllData(userId?: string): void {
+    this.setItem(this.getUserKey(STORAGE_KEYS.SUBJECTS, userId), []);
+    this.setItem(this.getUserKey(STORAGE_KEYS.TASKS, userId), []);
+    this.setItem(this.getUserKey(STORAGE_KEYS.MOODS, userId), []);
+    this.setItem(this.getUserKey(STORAGE_KEYS.ASSESSMENTS, userId), []);
+    this.setItem(this.getUserKey(STORAGE_KEYS.CAPACITY, userId), DEFAULT_CAPACITY);
+    this.setItem(this.getUserKey(STORAGE_KEYS.STUDY_PLAN, userId), []);
     this.setItem(STORAGE_KEYS.SUBJECTS, []);
     this.setItem(STORAGE_KEYS.TASKS, []);
     this.setItem(STORAGE_KEYS.MOODS, []);
@@ -433,64 +526,94 @@ export class LocalStorageRepository {
   }
 
   // Subjects
-  public static getSubjects(): Subject[] {
+  public static getSubjects(userId?: string): Subject[] {
+    const userSubjects = this.getItem<Subject[] | null>(this.getUserKey(STORAGE_KEYS.SUBJECTS, userId), null);
+    if (userSubjects !== null) return userSubjects;
     return this.getItem<Subject[]>(STORAGE_KEYS.SUBJECTS, INITIAL_SAMPLE_SUBJECTS);
   }
 
-  public static saveSubjects(subjects: Subject[]): void {
-    this.setItem(STORAGE_KEYS.SUBJECTS, subjects);
+  public static saveSubjects(subjects: Subject[], userId?: string): void {
+    this.setItem(this.getUserKey(STORAGE_KEYS.SUBJECTS, userId), subjects);
+    if (!userId) {
+      this.setItem(STORAGE_KEYS.SUBJECTS, subjects);
+    }
   }
 
   // Tasks
-  public static getTasks(): AcademicTask[] {
+  public static getTasks(userId?: string): AcademicTask[] {
+    const userTasks = this.getItem<AcademicTask[] | null>(this.getUserKey(STORAGE_KEYS.TASKS, userId), null);
+    if (userTasks !== null) return userTasks;
     return this.getItem<AcademicTask[]>(STORAGE_KEYS.TASKS, INITIAL_SAMPLE_TASKS);
   }
 
-  public static saveTasks(tasks: AcademicTask[]): void {
-    this.setItem(STORAGE_KEYS.TASKS, tasks);
+  public static saveTasks(tasks: AcademicTask[], userId?: string): void {
+    this.setItem(this.getUserKey(STORAGE_KEYS.TASKS, userId), tasks);
+    if (!userId) {
+      this.setItem(STORAGE_KEYS.TASKS, tasks);
+    }
   }
 
   // Moods
-  public static getMoodCheckIns(): MoodCheckIn[] {
+  public static getMoodCheckIns(userId?: string): MoodCheckIn[] {
+    const userMoods = this.getItem<MoodCheckIn[] | null>(this.getUserKey(STORAGE_KEYS.MOODS, userId), null);
+    if (userMoods !== null) return userMoods;
     return this.getItem<MoodCheckIn[]>(STORAGE_KEYS.MOODS, INITIAL_SAMPLE_MOODS);
   }
 
-  public static saveMoodCheckIns(moods: MoodCheckIn[]): void {
-    this.setItem(STORAGE_KEYS.MOODS, moods);
+  public static saveMoodCheckIns(moods: MoodCheckIn[], userId?: string): void {
+    this.setItem(this.getUserKey(STORAGE_KEYS.MOODS, userId), moods);
+    if (!userId) {
+      this.setItem(STORAGE_KEYS.MOODS, moods);
+    }
   }
 
-  public static addMoodCheckIn(mood: MoodCheckIn): MoodCheckIn[] {
-    const list = this.getMoodCheckIns();
+  public static addMoodCheckIn(mood: MoodCheckIn, userId?: string): MoodCheckIn[] {
+    const list = this.getMoodCheckIns(userId);
     const updated = [mood, ...list];
-    this.saveMoodCheckIns(updated);
+    this.saveMoodCheckIns(updated, userId);
     return updated;
   }
 
   // Capacity Settings
-  public static getCapacitySettings(): UserCapacitySettings {
+  public static getCapacitySettings(userId?: string): UserCapacitySettings {
+    const userCap = this.getItem<UserCapacitySettings | null>(this.getUserKey(STORAGE_KEYS.CAPACITY, userId), null);
+    if (userCap !== null) return userCap;
     return this.getItem<UserCapacitySettings>(STORAGE_KEYS.CAPACITY, DEFAULT_CAPACITY);
   }
 
-  public static saveCapacitySettings(settings: UserCapacitySettings): void {
-    this.setItem(STORAGE_KEYS.CAPACITY, settings);
+  public static saveCapacitySettings(settings: UserCapacitySettings, userId?: string): void {
+    this.setItem(this.getUserKey(STORAGE_KEYS.CAPACITY, userId), settings);
+    if (!userId) {
+      this.setItem(STORAGE_KEYS.CAPACITY, settings);
+    }
   }
 
   // Study Plan Items
-  public static getStudyPlan(): StudyPlanItem[] {
+  public static getStudyPlan(userId?: string): StudyPlanItem[] {
+    const userPlan = this.getItem<StudyPlanItem[] | null>(this.getUserKey(STORAGE_KEYS.STUDY_PLAN, userId), null);
+    if (userPlan !== null) return userPlan;
     return this.getItem<StudyPlanItem[]>(STORAGE_KEYS.STUDY_PLAN, []);
   }
 
-  public static saveStudyPlan(plan: StudyPlanItem[]): void {
-    this.setItem(STORAGE_KEYS.STUDY_PLAN, plan);
+  public static saveStudyPlan(plan: StudyPlanItem[], userId?: string): void {
+    this.setItem(this.getUserKey(STORAGE_KEYS.STUDY_PLAN, userId), plan);
+    if (!userId) {
+      this.setItem(STORAGE_KEYS.STUDY_PLAN, plan);
+    }
   }
 
   // Historical Assessments
-  public static getAssessmentResults(): AssessmentResult[] {
+  public static getAssessmentResults(userId?: string): AssessmentResult[] {
+    const userAssessments = this.getItem<AssessmentResult[] | null>(this.getUserKey(STORAGE_KEYS.ASSESSMENTS, userId), null);
+    if (userAssessments !== null) return userAssessments;
     return this.getItem<AssessmentResult[]>(STORAGE_KEYS.ASSESSMENTS, INITIAL_SAMPLE_ASSESSMENTS);
   }
 
-  public static saveAssessmentResults(results: AssessmentResult[]): void {
-    this.setItem(STORAGE_KEYS.ASSESSMENTS, results);
+  public static saveAssessmentResults(results: AssessmentResult[], userId?: string): void {
+    this.setItem(this.getUserKey(STORAGE_KEYS.ASSESSMENTS, userId), results);
+    if (!userId) {
+      this.setItem(STORAGE_KEYS.ASSESSMENTS, results);
+    }
   }
 
   // Backup & Restore

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { ActiveTab, Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -8,8 +8,11 @@ import { AnalyticsView } from './components/AnalyticsView';
 import { CalendarView } from './components/CalendarView';
 import { SubjectsView } from './components/SubjectsView';
 import { SettingsView } from './components/SettingsView';
+import { AdminPanelView } from './components/AdminPanelView';
 import { TaskModal } from './components/TaskModal';
 import { StudentFeedbackModal } from './components/StudentFeedbackModal';
+import { LoginModal } from './components/LoginModal';
+import { ProfileModal } from './components/ProfileModal';
 import {
   generateAdaptiveSchedule,
 } from './services/schedulingEngine';
@@ -23,6 +26,13 @@ import {
   LocalStorageRepository,
 } from './services/storageService';
 import {
+  AuthService,
+  DEFAULT_STUDENT_PROFILE,
+} from './services/authService';
+import {
+  CohortService,
+} from './services/cohortService';
+import {
   AcademicTask,
   AssessmentResult,
   MoodCheckIn,
@@ -30,12 +40,18 @@ import {
   StudyPlanItem,
   Subject,
   UserCapacitySettings,
+  UserProfile,
 } from './types';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
 
-  // Application state
+  // Active user profile
+  const [currentUser, setCurrentUser] = useState<UserProfile>(() => {
+    return AuthService.getActiveUser() || DEFAULT_STUDENT_PROFILE;
+  });
+
+  // Application state (scoped to active user)
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [tasks, setTasks] = useState<AcademicTask[]>([]);
   const [moods, setMoods] = useState<MoodCheckIn[]>([]);
@@ -49,39 +65,70 @@ export function App() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<AcademicTask | null>(null);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-  // Initialize data on mount
-  useEffect(() => {
-    LocalStorageRepository.initializeIfEmpty();
-    const loadedSubjects = LocalStorageRepository.getSubjects();
-    const loadedTasks = LocalStorageRepository.getTasks();
-    const loadedMoods = LocalStorageRepository.getMoodCheckIns();
-    const loadedCapacity = LocalStorageRepository.getCapacitySettings();
-    const loadedAssessments = LocalStorageRepository.getAssessmentResults();
-    let loadedPlan = LocalStorageRepository.getStudyPlan();
+  // Load data for a specific user
+  const loadUserDataFor = (user: UserProfile) => {
+    LocalStorageRepository.initializeIfEmpty(user.id);
 
-    setSubjects(loadedSubjects);
-    setTasks(loadedTasks);
-    setMoods(loadedMoods);
-    setCapacity(loadedCapacity);
-    setAssessments(loadedAssessments);
+    let userTasks = LocalStorageRepository.getTasks(user.id);
+    let userSubs = LocalStorageRepository.getSubjects(user.id);
+    let userMoods = LocalStorageRepository.getMoodCheckIns(user.id);
+    let userCap = LocalStorageRepository.getCapacitySettings(user.id);
+    let userAssessments = LocalStorageRepository.getAssessmentResults(user.id);
+    let loadedPlan = LocalStorageRepository.getStudyPlan(user.id);
 
-    // If no existing study plan, automatically generate initial adaptive schedule
-    if (loadedPlan.length === 0 && loadedTasks.length > 0) {
+    // If student from the 20-cohort has no custom tasks saved yet, load their realistic profile data
+    if (user.role === 'student' && (!userTasks || userTasks.length === 0)) {
+      const seeded = CohortService.generateStudentData(user);
+      userTasks = seeded.tasks;
+      userMoods = seeded.moods;
+      userAssessments = seeded.assessmentResults;
+      loadedPlan = seeded.studyPlan;
+
+      LocalStorageRepository.saveTasks(userTasks, user.id);
+      LocalStorageRepository.saveMoodCheckIns(userMoods, user.id);
+      LocalStorageRepository.saveAssessmentResults(userAssessments, user.id);
+      LocalStorageRepository.saveStudyPlan(loadedPlan, user.id);
+    }
+
+    setSubjects(userSubs);
+    setTasks(userTasks);
+    setMoods(userMoods);
+    setCapacity(userCap);
+    setAssessments(userAssessments);
+
+    // Auto-generate schedule if plan empty
+    if (loadedPlan.length === 0 && userTasks.length > 0) {
       const todayStr = new Date().toISOString().split('T')[0];
-      const result = generateAdaptiveSchedule(loadedTasks, loadedSubjects, {
+      const result = generateAdaptiveSchedule(userTasks, userSubs, {
         startDate: todayStr,
         horizonDays: 7,
-        capacity: loadedCapacity,
-        latestMood: loadedMoods[0],
+        capacity: userCap,
+        latestMood: userMoods[0],
       });
       loadedPlan = result.plan;
       setWarnings(result.warnings);
       setSchedulingMetrics(result.metrics);
-      LocalStorageRepository.saveStudyPlan(loadedPlan);
+      LocalStorageRepository.saveStudyPlan(loadedPlan, user.id);
     }
 
     setStudyPlan(loadedPlan);
+  };
+
+  // Initialize data on mount
+  useEffect(() => {
+    const active = AuthService.getActiveUser() || DEFAULT_STUDENT_PROFILE;
+    setCurrentUser(active);
+    loadUserDataFor(active);
+
+    // Prompt user on first open per user directive
+    const hasPrompted = sessionStorage.getItem('academicpulse_login_prompted');
+    if (!hasPrompted) {
+      setIsLoginModalOpen(true);
+      sessionStorage.setItem('academicpulse_login_prompted', 'true');
+    }
   }, []);
 
   const latestMood = moods[0];
@@ -99,6 +146,31 @@ export function App() {
     sentimentResult
   );
 
+  // Compute active user stats for ProfileModal
+  const currentUserStats = useMemo(() => {
+    const fromCohort = CohortService.getCohortData().find((c) => c.profile.id === currentUser.id);
+    if (fromCohort) return fromCohort.stats;
+
+    const completed = tasks.filter((t) => t.status === 'completed').length;
+    const pending = tasks.filter((t) => t.status !== 'completed').length;
+    const currentScore = dailyScores[0]?.weightedScore || 50;
+
+    return {
+      userId: currentUser.id,
+      totalTasks: tasks.length,
+      completedTasks: completed,
+      pendingTasks: pending,
+      onTimeRate: tasks.length ? Math.round((completed / tasks.length) * 100) : 100,
+      currentWorkloadScore: currentScore,
+      workloadLevel: (currentScore >= 80 ? 'Extreme' : currentScore >= 60 ? 'Heavy' : currentScore >= 40 ? 'Moderate' : 'Light') as any,
+      averageMarks: 82,
+      perceivedPressure: 'Moderate' as const,
+      totalPlannedHours: studyPlan.reduce((sum, p) => sum + p.durationMinutes, 0) / 60,
+      burnoutRiskIndex: Math.round(currentScore * 0.4 + 40 * 0.3 + 10 * 0.3),
+      lastActive: new Date().toISOString(),
+    };
+  }, [currentUser.id, tasks, dailyScores, studyPlan]);
+
   // Task Operations
   const handleSaveTask = (task: AcademicTask) => {
     let updatedTasks: AcademicTask[];
@@ -110,7 +182,7 @@ export function App() {
       toast.success('Activity added and schedule refreshed');
     }
     setTasks(updatedTasks);
-    LocalStorageRepository.saveTasks(updatedTasks);
+    LocalStorageRepository.saveTasks(updatedTasks, currentUser.id);
     setEditingTask(null);
 
     // Auto-recalculate schedule
@@ -121,11 +193,11 @@ export function App() {
     if (!confirm('Are you sure you want to delete this task?')) return;
     const updatedTasks = tasks.filter((t) => t.id !== taskId);
     setTasks(updatedTasks);
-    LocalStorageRepository.saveTasks(updatedTasks);
+    LocalStorageRepository.saveTasks(updatedTasks, currentUser.id);
 
     const updatedPlan = studyPlan.filter((p) => p.taskId !== taskId);
     setStudyPlan(updatedPlan);
-    LocalStorageRepository.saveStudyPlan(updatedPlan);
+    LocalStorageRepository.saveStudyPlan(updatedPlan, currentUser.id);
     toast.info('Activity deleted');
   };
 
@@ -159,7 +231,7 @@ export function App() {
     });
 
     setTasks(updatedTasks);
-    LocalStorageRepository.saveTasks(updatedTasks);
+    LocalStorageRepository.saveTasks(updatedTasks, currentUser.id);
     if (statusMessage) toast.success(statusMessage);
     runAdaptiveScheduler(updatedTasks, subjects, capacity, latestMood);
   };
@@ -188,15 +260,14 @@ export function App() {
     });
 
     setTasks(updatedTasks);
-    LocalStorageRepository.saveTasks(updatedTasks);
+    LocalStorageRepository.saveTasks(updatedTasks, currentUser.id);
   };
 
   // Student Feedback Operations
   const handleRecordFeedback = (mood: MoodCheckIn) => {
-    const updatedMoods = LocalStorageRepository.addMoodCheckIn(mood);
+    const updatedMoods = LocalStorageRepository.addMoodCheckIn(mood, currentUser.id);
     setMoods(updatedMoods);
     toast.success('Mood logged — adaptive study plan updated');
-    // Adapt scheduling immediately based on new mood and pressure level!
     runAdaptiveScheduler(tasks, subjects, capacity, mood);
   };
 
@@ -218,7 +289,7 @@ export function App() {
     setStudyPlan(result.plan);
     setWarnings(result.warnings);
     setSchedulingMetrics(result.metrics);
-    LocalStorageRepository.saveStudyPlan(result.plan);
+    LocalStorageRepository.saveStudyPlan(result.plan, currentUser.id);
   };
 
   const handleTogglePlanItemComplete = (planId: string) => {
@@ -226,7 +297,7 @@ export function App() {
       p.id === planId ? { ...p, completed: !p.completed } : p
     );
     setStudyPlan(updatedPlan);
-    LocalStorageRepository.saveStudyPlan(updatedPlan);
+    LocalStorageRepository.saveStudyPlan(updatedPlan, currentUser.id);
     toast.success('Session status updated');
   };
 
@@ -249,26 +320,26 @@ export function App() {
     });
 
     setSubjects(updatedSubjects);
-    LocalStorageRepository.saveSubjects(updatedSubjects);
+    LocalStorageRepository.saveSubjects(updatedSubjects, currentUser.id);
     toast.success('Topic completion updated');
   };
 
   // Settings & Storage Actions
   const handleSaveCapacity = (newCapacity: UserCapacitySettings) => {
     setCapacity(newCapacity);
-    LocalStorageRepository.saveCapacitySettings(newCapacity);
+    LocalStorageRepository.saveCapacitySettings(newCapacity, currentUser.id);
     toast.success('Study availability settings saved');
     runAdaptiveScheduler(tasks, subjects, newCapacity, latestMood);
   };
 
   const handleResetSampleData = () => {
-    LocalStorageRepository.resetToSampleData();
+    LocalStorageRepository.resetToSampleData(currentUser.id);
     toast.info('Resetting to default CSE sample curriculum...');
     setTimeout(() => window.location.reload(), 400);
   };
 
   const handleClearAllData = () => {
-    LocalStorageRepository.clearAllData();
+    LocalStorageRepository.clearAllData(currentUser.id);
     toast.info('All data cleared');
     setTimeout(() => window.location.reload(), 400);
   };
@@ -279,7 +350,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `academicpulse_backup_${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `academicpulse_backup_${currentUser.studentId}_${new Date().toISOString().split('T')[0]}.json`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success('Offline backup exported');
@@ -289,10 +360,29 @@ export function App() {
     const success = LocalStorageRepository.importFullDataJson(jsonStr);
     if (success) {
       toast.success('Backup restored successfully!');
+      loadUserDataFor(currentUser);
     } else {
       toast.error('Failed to import backup. Please ensure the file is valid JSON.');
     }
     return success;
+  };
+
+  // Impersonate student from Admin Panel
+  const handleImpersonateStudent = (studentProfile: UserProfile) => {
+    AuthService.setActiveUser(studentProfile);
+    setCurrentUser(studentProfile);
+    loadUserDataFor(studentProfile);
+    setActiveTab('dashboard');
+    toast.success(`Impersonating ${studentProfile.name} (${studentProfile.studentId})`);
+  };
+
+  // Handle successful login or persona selection
+  const handleLoginSuccess = (profile: UserProfile) => {
+    setCurrentUser(profile);
+    loadUserDataFor(profile);
+    if (profile.role === 'admin') {
+      setActiveTab('admin');
+    }
   };
 
   const pendingTasksCount = tasks.filter((t) => t.status !== 'completed').length;
@@ -308,6 +398,9 @@ export function App() {
         }}
         onOpenFeedback={() => setIsFeedbackModalOpen(true)}
         pendingTasksCount={pendingTasksCount}
+        currentUser={currentUser}
+        onOpenProfile={() => setIsProfileModalOpen(true)}
+        onOpenLogin={() => setIsLoginModalOpen(true)}
       />
 
       <main className="content-wrapper">
@@ -398,6 +491,12 @@ export function App() {
           />
         )}
 
+        {activeTab === 'admin' && (
+          <AdminPanelView
+            onImpersonateStudent={handleImpersonateStudent}
+          />
+        )}
+
         {activeTab === 'settings' && (
           <SettingsView
             capacity={capacity}
@@ -429,8 +528,47 @@ export function App() {
         onSubmit={handleRecordFeedback}
       />
 
-      {/* Sonner Toast Provider */}
-      <Toaster position="top-right" richColors closeButton />
+      {/* Login & 20 Seeded Personas Selector Modal */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onLoginSuccess={handleLoginSuccess}
+        currentUser={currentUser}
+      />
+
+      {/* Student/Faculty Profile Details Modal */}
+      <ProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        user={currentUser}
+        stats={currentUserStats}
+        onUpdateUser={(updated) => setCurrentUser(updated)}
+        onOpenSwitchUser={() => setIsLoginModalOpen(true)}
+        onSignOut={() => {
+          AuthService.signOut();
+          const fallback = DEFAULT_STUDENT_PROFILE;
+          setCurrentUser(fallback);
+          loadUserDataFor(fallback);
+          toast.info('Signed out. Switched to primary student session.');
+        }}
+      />
+
+      {/* Sonner Toast Notification System */}
+      <Toaster
+        position="top-right"
+        richColors
+        closeButton
+        expand
+        toastOptions={{
+          style: {
+            fontFamily: 'var(--font-sans)',
+            fontSize: '0.82rem',
+            borderRadius: 'var(--radius-md)',
+            border: '1px solid var(--border-medium)',
+            boxShadow: 'var(--shadow-md)',
+          },
+        }}
+      />
     </div>
   );
 }

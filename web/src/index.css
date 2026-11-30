@@ -762,3 +762,7 @@ body {
   box-shadow: var(--shadow-md) !important;
 }
 
+.table-row-hover:hover {
+  background-color: var(--bg-hover) !important;
+}
+

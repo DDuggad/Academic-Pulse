@@ -144,3 +144,80 @@ export interface SchedulingResult {
     workloadByDate: Record<string, number>;
   };
 }
+
+export type UserRole = 'student' | 'admin';
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string;
+  studentId: string; // e.g., USN "1BM22CS045"
+  department: string; // e.g., "Computer Science & Engineering"
+  semester: number; // e.g., 5
+  targetGpa: number; // e.g., 8.8
+  dailyTargetHours: number; // e.g., 3.5
+  avatarColor: string;
+  role: UserRole;
+  createdAt: string;
+  phone?: string;
+  bio?: string;
+}
+
+export interface UserStats {
+  userId: string;
+  totalTasks: number;
+  completedTasks: number;
+  pendingTasks: number;
+  onTimeRate: number; // 0 - 100 percentage
+  currentWorkloadScore: number; // 0 - 100
+  workloadLevel: 'Light' | 'Moderate' | 'Heavy' | 'Extreme';
+  averageMarks: number; // percentage
+  perceivedPressure: 'Low' | 'Moderate' | 'High' | 'Critical';
+  totalPlannedHours: number;
+  burnoutRiskIndex: number; // 0 - 100 composite risk score
+  lastActive: string;
+}
+
+export interface StudentProfileData {
+  profile: UserProfile;
+  stats: UserStats;
+  tasks: AcademicTask[];
+  moods: MoodCheckIn[];
+  assessmentResults: AssessmentResult[];
+  capacity: UserCapacitySettings;
+  studyPlan: StudyPlanItem[];
+}
+
+export interface CohortKPIs {
+  totalStudents: number;
+  avgWorkloadScore: number;
+  atRiskCount: number;
+  avgMarks: number;
+  avgOnTimeRate: number;
+  avgSyllabusProgress: number;
+  highPressureCount: number;
+}
+
+export interface CohortInference {
+  id: string;
+  title: string;
+  category: 'workload_pressure' | 'subject_vulnerability' | 'early_warning' | 'effort_estimation' | 'scheduling_pattern';
+  summary: string;
+  detail: string;
+  confidence: number; // e.g., 92%
+  recommendation: string;
+  affectedStudentsCount?: number;
+}
+
+export interface SubjectCohortStat {
+  subjectId: string;
+  subjectName: string;
+  subjectCode: string;
+  avgMarks: number;
+  avgWorkloadScore: number;
+  stressKeywordMentions: number;
+  totalTasks: number;
+  riskLevel?: 'high' | 'moderate' | 'low';
+  avgEffortHours?: number;
+}
+

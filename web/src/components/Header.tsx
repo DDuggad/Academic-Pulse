@@ -8,9 +8,21 @@ import {
   MessageSquare,
   Plus,
   Settings,
+  Shield,
+  User,
+  Users,
 } from 'lucide-react';
+import { UserProfile } from '../types';
 
-export type ActiveTab = 'dashboard' | 'tasks' | 'plan' | 'analytics' | 'calendar' | 'subjects' | 'settings';
+export type ActiveTab =
+  | 'dashboard'
+  | 'tasks'
+  | 'plan'
+  | 'analytics'
+  | 'calendar'
+  | 'subjects'
+  | 'settings'
+  | 'admin';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -18,6 +30,9 @@ interface HeaderProps {
   onOpenNewTask: () => void;
   onOpenFeedback: () => void;
   pendingTasksCount: number;
+  currentUser: UserProfile;
+  onOpenProfile: () => void;
+  onOpenLogin: () => void;
 }
 
 export function Header({
@@ -26,6 +41,9 @@ export function Header({
   onOpenNewTask,
   onOpenFeedback,
   pendingTasksCount,
+  currentUser,
+  onOpenProfile,
+  onOpenLogin,
 }: HeaderProps) {
   const navItems = [
     { id: 'dashboard' as const, label: 'Dashboard', icon: Activity },
@@ -34,20 +52,29 @@ export function Header({
     { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
     { id: 'calendar' as const, label: 'Calendar', icon: Calendar },
     { id: 'subjects' as const, label: 'Subjects', icon: BookOpen },
+    { id: 'admin' as const, label: 'Cohort Admin', icon: Shield, badgeHighlight: true },
     { id: 'settings' as const, label: 'Settings', icon: Settings },
   ];
+
+  const initials = currentUser.name
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .substring(0, 2);
+
+  const isAdmin = currentUser.role === 'admin';
 
   return (
     <>
       <header className="app-header">
         {/* Brand */}
-        <div className="brand-wrapper" onClick={() => onSelectTab('dashboard')}>
+        <div className="brand-wrapper" onClick={() => onSelectTab('dashboard')} style={{ cursor: 'pointer' }}>
           <div className="brand-mark">
             <Activity size={14} strokeWidth={2.5} />
           </div>
           <div className="brand-title">
             AcademicPulse
-            <span className="brand-badge">CSE Tool</span>
+            <span className="brand-badge">CSE 5th Sem</span>
           </div>
         </div>
 
@@ -56,11 +83,21 @@ export function Header({
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
+            const isSpecialAdminTab = item.id === 'admin';
+
             return (
               <button
                 key={item.id}
                 className={`nav-tab-btn ${isActive ? 'active' : ''}`}
                 onClick={() => onSelectTab(item.id)}
+                style={
+                  isSpecialAdminTab
+                    ? {
+                        color: isActive ? 'var(--success)' : '#059669',
+                        fontWeight: 700,
+                      }
+                    : undefined
+                }
               >
                 <Icon size={13} strokeWidth={isActive ? 2.5 : 2} />
                 <span>{item.label}</span>
@@ -79,13 +116,100 @@ export function Header({
                     {item.badge}
                   </span>
                 )}
+                {isSpecialAdminTab && (
+                  <span
+                    style={{
+                      background: 'var(--success-subtle)',
+                      color: 'var(--success)',
+                      fontSize: '0.58rem',
+                      borderRadius: '3px',
+                      padding: '0.05rem 0.3rem',
+                      fontWeight: 800,
+                      border: '1px solid var(--success-border)',
+                      letterSpacing: '0.03em',
+                    }}
+                  >
+                    20
+                  </span>
+                )}
               </button>
             );
           })}
         </nav>
 
-        {/* Header Actions */}
+        {/* Header Actions & Profile */}
         <div className="header-actions" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+          {/* User Profile Pill */}
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={onOpenProfile}
+            title={`Logged in as ${currentUser.name} (${currentUser.studentId}). Click to view or edit profile.`}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.24rem 0.55rem 0.24rem 0.35rem',
+              borderRadius: 'var(--radius-full)',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-medium)',
+            }}
+          >
+            <div
+              style={{
+                width: '22px',
+                height: '22px',
+                borderRadius: '50%',
+                background: currentUser.avatarColor || 'var(--primary)',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 750,
+                fontSize: '0.65rem',
+              }}
+            >
+              {initials}
+            </div>
+            <span
+              style={{
+                fontSize: '0.76rem',
+                fontWeight: 650,
+                color: 'var(--text-primary)',
+                maxWidth: '90px',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {currentUser.name.split(' ')[0]}
+            </span>
+            <span
+              style={{
+                fontSize: '0.58rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                padding: '0.05rem 0.3rem',
+                borderRadius: '3px',
+                background: isAdmin ? 'var(--success-subtle)' : 'var(--primary-subtle)',
+                color: isAdmin ? 'var(--success)' : 'var(--primary)',
+                border: `1px solid ${isAdmin ? 'var(--success-border)' : 'var(--primary-border)'}`,
+              }}
+            >
+              {isAdmin ? 'Dean' : 'Student'}
+            </span>
+          </button>
+
+          {/* Switch User Quick Persona Trigger */}
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={onOpenLogin}
+            title="Switch User / 20 Seeded Personas"
+            style={{ padding: '0.35rem 0.5rem' }}
+          >
+            <Users size={13} />
+            <span className="btn-label">Switch</span>
+          </button>
+
           <button
             className="btn btn-secondary btn-sm"
             onClick={onOpenFeedback}
@@ -94,6 +218,7 @@ export function Header({
             <MessageSquare size={13} />
             <span className="btn-label">Mood</span>
           </button>
+
           <button
             className="btn btn-primary btn-sm"
             onClick={onOpenNewTask}
