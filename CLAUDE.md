@@ -842,12 +842,13 @@ Suggested format:
 - Android app: `Deferred until web app is finalized (per user directive)`
 - Web app: `Completed (React 19 + TypeScript + Vite, modern clean design system, offline-first)`
 - Local database: `Completed (Offline-first LocalStorageRepository with user-scoped isolation and full JSON export/import backup)`
-- Authentication & Supabase Integration: `Completed (Configured with Supabase project megpftaoyjwyaziwdhqy, 22 seeded accounts in auth, Google OAuth & Email/Password, clean empty registration defaults)`
+- Authentication & Supabase Integration: `Completed (Configured with Supabase project megpftaoyjwyaziwdhqy, 22 seeded accounts in auth, mandatory 6+ char passwords with GoTrue API verification & offline credentials, clear Google OAuth disabled-provider guidance, clean empty registration defaults)`
+- Role-Based Access & Routing: `Completed (Strict post-login routing: independent Workload Analyst routes to Cohort Analytics Console; student routes to private academic cockpit with zero cross-talk)`
+- Strict Profile Data Isolation & Clean Workspace: `Completed (Strict per-user data scoping; new registrations start with clean, empty workspaces [0 tasks, 0 study sessions, 0 mood entries, 0 assessments] and welcoming onboarding banners, while benchmark demo student retains testing baseline)`
 - Firebase Integration & Custom Claims: `Completed (Firebase Cloud Functions in functions/index.js adding role: authenticated custom claim for Supabase RLS compatibility, backfill script, and deployment guide)`
 - Database Migrations & Schemas: `Completed (PostgreSQL schemas in supabase/migrations for profiles, student_cohort, academic_tasks, mood_checkins, and assessment_results with RLS policies)`
-- Unauthenticated Visitor Experience: `Completed (Dedicated, high-craft Landing Page with 3-Factor Adaptive Scheduler showcase, live interactive auth box, and Researcher Console quick access)`
+- Unauthenticated Visitor Experience: `Completed (Dedicated, high-craft Landing Page with 3-Factor Adaptive Scheduler showcase, live interactive auth box with credential evaluation card, and Researcher Console quick access)`
 - Data Privacy & Decoupled Roles: `Completed (Scrubbed all hardcoded personal student information; Admin decoupled from faculty into independent multi-institution Workload Analyst; student cohort data serves as empirical background telemetry without persona selector on open)`
-- Multi-User Data Isolation: `Completed (User-scoped storage keys for tasks, study plans, sentiment check-ins, assessment marks, and availability)`
 - Seeded Student Cohort: `Completed (20 synthetic CSE 5th sem student profiles representing diverse academic standing, high performers, and at-risk students for researcher analytics)`
 - Admin Panel & Cohort Analytics: `Completed (Combined cohort KPIs, 4-tier workload distribution, subject cognitive vulnerability matrix, 4 empirical algorithmic inferences, student directory with 1-click inspection, Supabase cloud sync)`
 - Profile Management: `Completed (Private workspace settings, clean registration defaults, live workload pulse stats banner, instant sign-out)`
@@ -860,7 +861,7 @@ Suggested format:
 - Mood/sentiment feature: `Completed (Local sentiment NLP lexicon, positive/neutral/negative classification with score, perceived pressure level, non-clinical study tips)`
 - Notifications: `Completed (High-pressure cluster alerts, deadline advisories & Sonner toast notification system)`
 - UI/UX & Mobile Design: `Completed (Mobile-first responsive architecture, zero horizontal viewport overflow, Emil Kowalski interaction physics, clean editorial design system)`
-- Automated tests: `Completed (17 comprehensive unit and integration tests passing in vitest)`
+- Automated tests: `Completed (22 comprehensive unit and integration tests passing in vitest across 5 test suites)`
 
 Replace `Not started` with the real implementation state as development progresses.
 

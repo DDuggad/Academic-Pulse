@@ -81,22 +81,27 @@ export function App() {
     let userAssessments = LocalStorageRepository.getAssessmentResults(user.id);
     let loadedPlan = LocalStorageRepository.getStudyPlan(user.id);
 
-    // If student from the 20-cohort or demo student has no custom tasks saved yet, load realistic demo data
-    const isSeedOrDemo =
-      user.id === DEFAULT_DEMO_STUDENT.id ||
-      CohortService.getCohortData().some((c) => c.profile.id === user.id);
+    // Handle initial data population for demo and cohort students
+    const isDemoStudent = user.id === DEFAULT_DEMO_STUDENT.id;
+    const isCohortStudent = CohortService.getCohortData().some((c) => c.profile.id === user.id);
 
-    if (user.role === 'student' && isSeedOrDemo && (!userTasks || userTasks.length === 0)) {
-      const seeded = CohortService.generateStudentData(user);
-      userTasks = seeded.tasks;
-      userMoods = seeded.moods;
-      userAssessments = seeded.assessmentResults;
-      loadedPlan = seeded.studyPlan;
+    if (user.role === 'student' && (!userTasks || userTasks.length === 0)) {
+      if (isDemoStudent) {
+        userTasks = LocalStorageRepository.getTasks(user.id);
+        userMoods = LocalStorageRepository.getMoodCheckIns(user.id);
+        userAssessments = LocalStorageRepository.getAssessmentResults(user.id);
+      } else if (isCohortStudent) {
+        const seeded = CohortService.generateStudentData(user);
+        userTasks = seeded.tasks;
+        userMoods = seeded.moods;
+        userAssessments = seeded.assessmentResults;
+        loadedPlan = seeded.studyPlan;
 
-      LocalStorageRepository.saveTasks(userTasks, user.id);
-      LocalStorageRepository.saveMoodCheckIns(userMoods, user.id);
-      LocalStorageRepository.saveAssessmentResults(userAssessments, user.id);
-      LocalStorageRepository.saveStudyPlan(loadedPlan, user.id);
+        LocalStorageRepository.saveTasks(userTasks, user.id);
+        LocalStorageRepository.saveMoodCheckIns(userMoods, user.id);
+        LocalStorageRepository.saveAssessmentResults(userAssessments, user.id);
+        LocalStorageRepository.saveStudyPlan(loadedPlan, user.id);
+      }
     }
 
     setSubjects(userSubs);
@@ -118,6 +123,9 @@ export function App() {
       setWarnings(result.warnings);
       setSchedulingMetrics(result.metrics);
       LocalStorageRepository.saveStudyPlan(loadedPlan, user.id);
+    } else if (userTasks.length === 0) {
+      setWarnings([]);
+      setSchedulingMetrics(undefined);
     }
 
     setStudyPlan(loadedPlan);
@@ -423,6 +431,7 @@ export function App() {
     setStudyPlan([]);
     setMoods([]);
     setAssessments([]);
+    setActiveTab('dashboard');
     toast.info('Signed out. Returned to landing page.');
   };
 

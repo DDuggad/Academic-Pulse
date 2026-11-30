@@ -105,6 +105,39 @@ export function DashboardView({
         </div>
       </div>
 
+      {/* Empty State Welcome Banner for New Accounts */}
+      {tasks.length === 0 && (
+        <div
+          className="surface-panel"
+          style={{
+            background: 'linear-gradient(135deg, var(--bg-surface) 0%, var(--primary-subtle) 100%)',
+            border: '1px solid var(--primary-border)',
+            padding: '1.25rem 1.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1.25rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ maxWidth: '640px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.78rem', marginBottom: '0.25rem' }}>
+              <Sparkles size={14} />
+              <span>Private Workspace Ready</span>
+            </div>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+              Welcome to Your Academic Workspace
+            </h3>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.45, margin: 0 }}>
+              Your task horizon is clear. Add your first assignment, CIE test, or course project to let the 3-Factor Adaptive Scheduler balance effort across deadlines and generate your daily study plan.
+            </p>
+          </div>
+          <button className="btn btn-primary" onClick={onOpenNewTask} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <span>+ Add Your First Task</span>
+          </button>
+        </div>
+      )}
+
       {/* Integrated Status Overview Strip */}
       <div className="overview-strip">
         {/* Workload */}

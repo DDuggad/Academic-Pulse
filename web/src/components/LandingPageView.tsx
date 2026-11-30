@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  Eye,
+  EyeOff,
   GraduationCap,
   HardDrive,
   Layers,
@@ -31,6 +33,8 @@ interface LandingPageViewProps {
 export function LandingPageView({ onLoginSuccess }: LandingPageViewProps) {
   const [authTab, setAuthTab] = useState<'signin' | 'signup'>('signin');
   const [isLoading, setIsLoading] = useState(false);
+  const [showSignInPassword, setShowSignInPassword] = useState(false);
+  const [showRegPassword, setShowRegPassword] = useState(false);
 
   // Sign In Form State (strictly empty defaults)
   const [signInEmail, setSignInEmail] = useState('');
@@ -51,10 +55,18 @@ export function LandingPageView({ onLoginSuccess }: LandingPageViewProps) {
       toast.error('Please enter your university email');
       return;
     }
+    if (!signInPassword) {
+      toast.error('Please enter your password');
+      return;
+    }
+    if (signInPassword.length < 6) {
+      toast.error('Password must be at least 6 characters long');
+      return;
+    }
 
     setIsLoading(true);
     try {
-      const { user, isOnline } = await AuthService.signIn(signInEmail, signInPassword || undefined);
+      const { user, isOnline } = await AuthService.signIn(signInEmail, signInPassword);
       toast.success(
         `Welcome, ${user.name}! ${isOnline ? '(Cloud Synced)' : '(Local Session Active)'}`
       );
@@ -70,17 +82,25 @@ export function LandingPageView({ onLoginSuccess }: LandingPageViewProps) {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!regEmail.trim()) {
-      toast.error('Please enter a valid email');
+      toast.error('Please enter a valid university email');
       return;
     }
     if (!regName.trim()) {
       toast.error('Please enter your full name');
       return;
     }
+    if (!regPassword) {
+      toast.error('Please choose a password');
+      return;
+    }
+    if (regPassword.length < 6) {
+      toast.error('Password must be at least 6 characters long');
+      return;
+    }
 
     setIsLoading(true);
     try {
-      const { user, isOnline } = await AuthService.signUp(regEmail, regPassword || undefined, {
+      const { user, isOnline } = await AuthService.signUp(regEmail, regPassword, {
         name: regName.trim(),
         studentId: regStudentId.trim() || undefined,
         department: regDepartment.trim() || 'Computer Science & Engineering',
@@ -106,8 +126,9 @@ export function LandingPageView({ onLoginSuccess }: LandingPageViewProps) {
       const { user } = await AuthService.signInWithGoogle();
       toast.success(`Signed in with Google as ${user.name}`);
       onLoginSuccess(user);
-    } catch {
-      toast.error('Google sign-in could not be completed.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Google sign-in could not be completed.';
+      toast.error(msg, { duration: 6000 });
     } finally {
       setIsLoading(false);
     }
@@ -442,19 +463,63 @@ export function LandingPageView({ onLoginSuccess }: LandingPageViewProps) {
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <Lock size={12} />
-                    <span>Password</span>
+                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <Lock size={12} />
+                      <span>Password</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSignInPassword(!showSignInPassword)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.2rem',
+                        fontSize: '0.7rem',
+                      }}
+                    >
+                      {showSignInPassword ? <EyeOff size={12} /> : <Eye size={12} />}
+                      <span>{showSignInPassword ? 'Hide' : 'Show'}</span>
+                    </button>
                   </label>
                   <input
-                    type="password"
+                    type={showSignInPassword ? 'text' : 'password'}
                     className="form-input"
-                    placeholder="Enter password"
+                    placeholder="Enter account password"
                     value={signInPassword}
                     onChange={(e) => setSignInPassword(e.target.value)}
+                    required
+                    minLength={6}
                   />
-                  <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
-                    Tip: Password is optional for local sandbox testing.
+                  <div
+                    style={{
+                      background: 'var(--bg-card-subtle)',
+                      borderRadius: 'var(--radius-sm)',
+                      padding: '0.65rem 0.75rem',
+                      fontSize: '0.71rem',
+                      color: 'var(--text-secondary)',
+                      marginTop: '0.45rem',
+                      border: '1px solid var(--border-light)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem',
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>Verified Evaluation Credentials:</div>
+                    <div>
+                      • <strong>Analyst Console:</strong> <code>analyst@academicpulse.io</code> · <code>AcademicPulse2026!</code>
+                    </div>
+                    <div>
+                      • <strong>Demo Student:</strong> <code>student.demo@academicpulse.edu</code> · <code>StudentPulse2026!</code>
+                    </div>
+                    <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', marginTop: '0.1rem' }}>
+                      Or click <strong>Register</strong> to create a fresh personal account with an isolated workspace.
+                    </div>
                   </div>
                 </div>
 
@@ -520,16 +585,38 @@ export function LandingPageView({ onLoginSuccess }: LandingPageViewProps) {
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <Lock size={12} />
-                    <span>Password</span>
+                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <Lock size={12} />
+                      <span>Password (min. 6 chars)</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPassword(!showRegPassword)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.2rem',
+                        fontSize: '0.7rem',
+                      }}
+                    >
+                      {showRegPassword ? <EyeOff size={12} /> : <Eye size={12} />}
+                      <span>{showRegPassword ? 'Hide' : 'Show'}</span>
+                    </button>
                   </label>
                   <input
-                    type="password"
+                    type={showRegPassword ? 'text' : 'password'}
                     className="form-input"
-                    placeholder="Choose a password"
+                    placeholder="Create a secure password"
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
+                    required
+                    minLength={6}
                   />
                 </div>
 

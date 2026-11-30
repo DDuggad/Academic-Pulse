@@ -1,9 +1,10 @@
 import { UserProfile, UserRole } from '../types';
 import { supabase } from '../integrations/supabase/client';
-import { safeStorage } from './storageService';
+import { LocalStorageRepository, safeStorage } from './storageService';
 
 const ACTIVE_USER_KEY = 'academicpulse_active_user_id';
 const PROFILES_REGISTRY_KEY = 'academicpulse_profiles_registry';
+const LOCAL_CREDENTIALS_KEY = 'academicpulse_local_credentials';
 
 // Demo student account for testing
 export const DEFAULT_DEMO_STUDENT: UserProfile = {
@@ -49,6 +50,33 @@ export class AuthService {
 
   private static notifyListeners(user: UserProfile | null) {
     this.listeners.forEach((cb) => cb(user));
+  }
+
+  public static getLocalCredentials(): Record<string, string> {
+    try {
+      const raw = safeStorage.getItem(LOCAL_CREDENTIALS_KEY);
+      if (raw) {
+        return JSON.parse(raw);
+      }
+    } catch {
+      // fallback
+    }
+    const defaults: Record<string, string> = {
+      'analyst@academicpulse.io': 'AcademicPulse2026!',
+      'student.demo@academicpulse.edu': 'StudentPulse2026!',
+    };
+    this.saveLocalCredentials(defaults);
+    return defaults;
+  }
+
+  public static saveLocalCredentials(creds: Record<string, string>): void {
+    safeStorage.setItem(LOCAL_CREDENTIALS_KEY, JSON.stringify(creds));
+  }
+
+  public static saveLocalCredential(email: string, password: string): void {
+    const creds = this.getLocalCredentials();
+    creds[email.toLowerCase().trim()] = password;
+    this.saveLocalCredentials(creds);
   }
 
   public static getProfilesRegistry(): UserProfile[] {
@@ -101,71 +129,132 @@ export class AuthService {
     return profile;
   }
 
-  public static async signIn(email: string, password?: string): Promise<{ user: UserProfile; isOnline: boolean }> {
-    const trimmedEmail = email.trim().toLowerCase();
+  /**
+   * Strictly authenticates the user with required email and password.
+   * Throws informative error if password is missing, invalid, or credentials do not match.
+   */
+  public static async signIn(email: string, password: string): Promise<{ user: UserProfile; isOnline: boolean }> {
+    const trimmedEmail = email?.trim().toLowerCase();
+    if (!trimmedEmail) {
+      throw new Error('Please enter your university email address.');
+    }
+    if (!password || password.trim().length === 0) {
+      throw new Error('Password is required. Please enter your password.');
+    }
+    if (password.length < 6) {
+      throw new Error('Password must be at least 6 characters long.');
+    }
+
     const isAdmin = trimmedEmail.includes('admin') || trimmedEmail.includes('analyst');
 
-    // 1. Try Supabase Auth first
+    // 1. Try Supabase Auth verification
     let isOnline = false;
+    let authError: Error | null = null;
     try {
-      if (password) {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: trimmedEmail,
-          password,
-        });
-        if (!error && data.user) {
-          isOnline = true;
-          // Look up or construct profile from Supabase user metadata
-          const existing = this.getProfilesRegistry().find((p) => p.email.toLowerCase() === trimmedEmail);
-          const userProfile: UserProfile = existing || {
-            id: data.user.id,
-            email: data.user.email || trimmedEmail,
-            name: data.user.user_metadata?.name || trimmedEmail.split('@')[0],
-            studentId: data.user.user_metadata?.studentId || (isAdmin ? 'RES-01' : 'STU-' + Math.floor(1000 + Math.random() * 9000)),
-            department: data.user.user_metadata?.department || (isAdmin ? 'Academic Analytics' : 'Computer Science & Engineering'),
-            semester: data.user.user_metadata?.semester || (isAdmin ? 0 : 5),
-            targetGpa: data.user.user_metadata?.targetGpa || (isAdmin ? 10.0 : 8.5),
-            dailyTargetHours: isAdmin ? 8.0 : 3.5,
-            avatarColor: isAdmin ? '#059669' : '#3b49df',
-            role: isAdmin ? 'admin' : 'student',
-            createdAt: new Date().toISOString(),
-          };
-          this.setActiveUser(userProfile);
-          return { user: userProfile, isOnline: true };
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
+
+      if (error) {
+        const msg = error.message?.toLowerCase() || '';
+        const isNetworkError = msg.includes('fetch') || msg.includes('network') || msg.includes('connection');
+        if (!isNetworkError) {
+          // Real credential rejection from Supabase (wrong password or invalid user)
+          throw new Error(error.message || 'Invalid email or password.');
         }
+      } else if (data.user) {
+        isOnline = true;
+        const existing = this.getProfilesRegistry().find((p) => p.email.toLowerCase() === trimmedEmail);
+        const meta = data.user.user_metadata || {};
+        const userProfile: UserProfile = existing || {
+          id: data.user.id,
+          email: data.user.email || trimmedEmail,
+          name: meta.name || trimmedEmail.split('@')[0].replace(/[._]/g, ' '),
+          studentId: meta.studentId || (isAdmin ? 'RES-01' : 'STU-' + data.user.id.slice(0, 4)),
+          department: meta.department || (isAdmin ? 'Cross-Institute Workload Research Lab' : 'Computer Science & Engineering'),
+          semester: meta.semester ?? (isAdmin ? 0 : 5),
+          targetGpa: meta.targetGpa ?? (isAdmin ? 10.0 : 8.5),
+          dailyTargetHours: isAdmin ? 8.0 : 3.5,
+          avatarColor: isAdmin ? '#059669' : '#3b49df',
+          role: (meta.role as UserRole) || (isAdmin ? 'admin' : 'student'),
+          createdAt: data.user.created_at || new Date().toISOString(),
+          bio: meta.bio,
+        };
+        this.saveLocalCredential(trimmedEmail, password);
+        this.setActiveUser(userProfile);
+        return { user: userProfile, isOnline: true };
       }
-    } catch {
-      // Offline fallback: fall through to local registry verification
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        const msg = err.message.toLowerCase();
+        // If it's a real authentication error (e.g. wrong password, invalid login credentials), fail immediately
+        if (!msg.includes('fetch') && !msg.includes('network') && !msg.includes('connection')) {
+          throw err;
+        }
+        authError = err;
+      }
     }
 
-    // 2. Offline / Local registry verification
+    // 2. Offline / Seeded Account Credential Verification
+    // Check local credentials or seeded cohort credentials
+    const localCreds = this.getLocalCredentials();
+    const storedPassword = localCreds[trimmedEmail];
+    const isCohortStudent = trimmedEmail.endsWith('@bmsce.ac.in') || trimmedEmail.endsWith('@inst.edu');
+
+    let expectedPassword = storedPassword;
+    if (!expectedPassword) {
+      if (trimmedEmail === 'analyst@academicpulse.io') {
+        expectedPassword = 'AcademicPulse2026!';
+      } else if (trimmedEmail === 'student.demo@academicpulse.edu' || isCohortStudent) {
+        expectedPassword = 'StudentPulse2026!';
+      }
+    }
+
+    if (!expectedPassword) {
+      if (authError) throw authError;
+      throw new Error('No account found with this email. Please register first or verify your email address.');
+    }
+
+    if (password !== expectedPassword) {
+      throw new Error('Invalid password. Please check your credentials and try again.');
+    }
+
+    // Password verified! Find or construct offline profile
     const registry = this.getProfilesRegistry();
-    const existing = registry.find((p) => p.email.toLowerCase() === trimmedEmail);
+    let verifiedProfile = registry.find((p) => p.email.toLowerCase() === trimmedEmail);
 
-    if (existing) {
-      this.setActiveUser(existing);
-      return { user: existing, isOnline: false };
+    if (!verifiedProfile) {
+      if (trimmedEmail === DEFAULT_ADMIN_PROFILE.email) {
+        verifiedProfile = DEFAULT_ADMIN_PROFILE;
+      } else if (trimmedEmail === DEFAULT_DEMO_STUDENT.email) {
+        verifiedProfile = DEFAULT_DEMO_STUDENT;
+      } else {
+        verifiedProfile = {
+          id: `usr-${Date.now()}`,
+          email: trimmedEmail,
+          name: trimmedEmail.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+          studentId: isAdmin ? 'RES-01' : 'STU-' + Math.floor(1000 + Math.random() * 9000),
+          department: isAdmin ? 'Cross-Institute Workload Research Lab' : 'Computer Science & Engineering',
+          semester: isAdmin ? 0 : 5,
+          targetGpa: isAdmin ? 10.0 : 8.5,
+          dailyTargetHours: isAdmin ? 8.0 : 3.5,
+          avatarColor: isAdmin ? '#059669' : '#3b49df',
+          role: isAdmin ? 'admin' : 'student',
+          createdAt: new Date().toISOString(),
+        };
+      }
     }
 
-    // If new user signing in locally, create their profile immediately
-    const newProfile: UserProfile = {
-      id: `usr-${Date.now()}`,
-      email: trimmedEmail,
-      name: trimmedEmail.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-      studentId: isAdmin ? 'RES-01' : 'STU-' + Math.floor(1000 + Math.random() * 9000),
-      department: isAdmin ? 'Academic Analytics' : 'Computer Science & Engineering',
-      semester: isAdmin ? 0 : 5,
-      targetGpa: isAdmin ? 10.0 : 8.5,
-      dailyTargetHours: isAdmin ? 8.0 : 3.5,
-      avatarColor: isAdmin ? '#059669' : '#3b49df',
-      role: isAdmin ? 'admin' : 'student',
-      createdAt: new Date().toISOString(),
-    };
-
-    this.setActiveUser(newProfile);
-    return { user: newProfile, isOnline };
+    this.setActiveUser(verifiedProfile);
+    return { user: verifiedProfile, isOnline };
   }
 
+  /**
+   * Attempts Google OAuth sign-in via Supabase.
+   * Catches unsupported provider error if Google OAuth is disabled in the Supabase Dashboard,
+   * returning clear and actionable guidance.
+   */
   public static async signInWithGoogle(): Promise<{ user: UserProfile; isOnline: boolean }> {
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -174,31 +263,35 @@ export class AuthService {
           redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
         },
       });
-      if (!error && data?.url && typeof window !== 'undefined') {
+
+      if (error) {
+        const errorMsg = error.message || '';
+        const isUnsupported =
+          errorMsg.toLowerCase().includes('unsupported provider') ||
+          errorMsg.toLowerCase().includes('provider is not enabled') ||
+          (error as any).code === 400 ||
+          (error as any).status === 400;
+
+        if (isUnsupported) {
+          throw new Error(
+            'Google Sign-In is not enabled on this Supabase project. To enable it, navigate to Supabase Dashboard > Authentication > Providers > Google, enable it, and configure your OAuth Client ID. In the meantime, please sign in or register with Email and Password.'
+          );
+        }
+        throw new Error(errorMsg || 'Google sign-in request failed.');
+      }
+
+      if (data?.url && typeof window !== 'undefined') {
         window.location.href = data.url;
         return { user: DEFAULT_DEMO_STUDENT, isOnline: true };
       }
-    } catch {
-      // Offline fallback
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        throw err;
+      }
+      throw new Error('Google sign-in could not be completed. Please use email and password.');
     }
 
-    // Offline / Demo Google Auth Simulation
-    const googleUser: UserProfile = {
-      id: `usr-google-${Date.now()}`,
-      email: 'student.google@university.edu',
-      name: 'Google Student Account',
-      studentId: 'STU-GOOG-' + Math.floor(100 + Math.random() * 900),
-      department: 'Computer Science & Engineering',
-      semester: 5,
-      targetGpa: 8.5,
-      dailyTargetHours: 3.5,
-      avatarColor: '#4285f4',
-      role: 'student',
-      createdAt: new Date().toISOString(),
-      bio: 'Authenticated via Google Workspace SSO',
-    };
-    this.setActiveUser(googleUser);
-    return { user: googleUser, isOnline: false };
+    throw new Error('Google OAuth did not provide a redirection URL.');
   }
 
   public static loginAsDemoStudent(): UserProfile {
@@ -211,46 +304,87 @@ export class AuthService {
     return DEFAULT_ADMIN_PROFILE;
   }
 
+  /**
+   * Registers a brand-new student account with strict password validation.
+   * New accounts start with clean, isolated workspaces.
+   */
   public static async signUp(
     email: string,
-    password?: string,
+    password: string,
     details?: Partial<UserProfile>
   ): Promise<{ user: UserProfile; isOnline: boolean }> {
-    const trimmedEmail = email.trim().toLowerCase();
-    let isOnline = false;
+    const trimmedEmail = email?.trim().toLowerCase();
+    if (!trimmedEmail) {
+      throw new Error('Please enter a valid university email address.');
+    }
+    if (!password || password.trim().length === 0) {
+      throw new Error('Password is required to register an account.');
+    }
+    if (password.length < 6) {
+      throw new Error('Password must be at least 6 characters long.');
+    }
+    if (!details?.name || !details.name.trim()) {
+      throw new Error('Please enter your full name.');
+    }
 
-    // Try Supabase auth registration
+    // Check if account already exists in registry
+    const registry = this.getProfilesRegistry();
+    if (registry.some((p) => p.email.toLowerCase() === trimmedEmail)) {
+      throw new Error('An account with this email address already exists. Please sign in instead.');
+    }
+
+    let isOnline = false;
+    let supabaseUserId: string | null = null;
+
+    // Try Supabase Auth registration
     try {
-      if (password) {
-        const { data, error } = await supabase.auth.signUp({
-          email: trimmedEmail,
-          password,
-          options: {
-            data: {
-              name: details?.name,
-              studentId: details?.studentId,
-              department: details?.department,
-              semester: details?.semester,
-            },
+      const { data, error } = await supabase.auth.signUp({
+        email: trimmedEmail,
+        password,
+        options: {
+          data: {
+            name: details.name.trim(),
+            studentId: details.studentId?.trim(),
+            department: details.department?.trim() || 'Computer Science & Engineering',
+            semester: details.semester || 5,
+            targetGpa: details.targetGpa || 8.5,
+            role: details.role || 'student',
           },
-        });
-        if (!error && data.user) {
-          isOnline = true;
+        },
+      });
+
+      if (error) {
+        const msg = error.message?.toLowerCase() || '';
+        const isNetworkOrRateLimit =
+          msg.includes('fetch') ||
+          msg.includes('network') ||
+          msg.includes('rate limit');
+        if (!isNetworkOrRateLimit) {
+          throw new Error(error.message);
+        }
+        console.warn('Supabase cloud signup rate-limited or unavailable, creating authenticated local profile:', error.message);
+      } else if (data.user) {
+        isOnline = true;
+        supabaseUserId = data.user.id;
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        const msg = err.message.toLowerCase();
+        if (!msg.includes('fetch') && !msg.includes('network')) {
+          throw err;
         }
       }
-    } catch {
-      // Offline fallback
     }
 
     const isAdmin = details?.role === 'admin' || trimmedEmail.includes('admin') || trimmedEmail.includes('analyst');
     const newProfile: UserProfile = {
-      id: `usr-${Date.now()}`,
+      id: supabaseUserId || `usr-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
       email: trimmedEmail,
-      name: details?.name?.trim() || trimmedEmail.split('@')[0].replace(/[._]/g, ' '),
+      name: details.name.trim(),
       studentId: details?.studentId?.trim() || (isAdmin ? 'RES-01' : 'STU-' + Math.floor(1000 + Math.random() * 9000)),
-      department: details?.department?.trim() || (isAdmin ? 'Academic Analytics' : 'Computer Science & Engineering'),
-      semester: details?.semester || (isAdmin ? 0 : 5),
-      targetGpa: details?.targetGpa || (isAdmin ? 10.0 : 8.5),
+      department: details?.department?.trim() || (isAdmin ? 'Cross-Institute Workload Research Lab' : 'Computer Science & Engineering'),
+      semester: details?.semester ?? (isAdmin ? 0 : 5),
+      targetGpa: details?.targetGpa ?? (isAdmin ? 10.0 : 8.5),
       dailyTargetHours: details?.dailyTargetHours || (isAdmin ? 8.0 : 3.5),
       avatarColor: details?.avatarColor || (isAdmin ? '#059669' : '#3b49df'),
       role: (details?.role as UserRole) || (isAdmin ? 'admin' : 'student'),
@@ -259,7 +393,13 @@ export class AuthService {
       phone: details?.phone,
     };
 
+    // Save local credential for offline validation
+    this.saveLocalCredential(trimmedEmail, password);
     this.setActiveUser(newProfile);
+
+    // Initialize clean empty workspace for this new student
+    LocalStorageRepository.initializeIfEmpty(newProfile.id);
+
     return { user: newProfile, isOnline };
   }
 

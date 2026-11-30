@@ -149,13 +149,15 @@ export function TasksView({
           <div className="surface-panel" style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-dim)' }}>
             <CheckSquare size={32} style={{ margin: '0 auto 0.6rem', opacity: 0.2 }} />
             <p style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
-              No tasks match your criteria
+              {tasks.length === 0 ? 'No tasks yet in your workspace' : 'No tasks match your criteria'}
             </p>
             <p style={{ fontSize: '0.78rem', marginBottom: '1rem' }}>
-              Adjust your filters or add a new academic activity.
+              {tasks.length === 0
+                ? 'Get started by creating your first academic task, assignment, exam, or project.'
+                : 'Adjust your filters or add a new academic activity.'}
             </p>
             <button className="btn btn-primary btn-sm" onClick={onOpenCreateTask}>
-              <Plus size={13} /> Add Activity
+              <Plus size={13} /> {tasks.length === 0 ? 'Create First Activity' : 'Add Activity'}
             </button>
           </div>
         ) : (

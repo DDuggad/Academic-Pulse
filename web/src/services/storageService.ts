@@ -471,26 +471,61 @@ export class LocalStorageRepository {
   }
 
   public static initializeIfEmpty(userId?: string): void {
-    const uKey = this.getUserKey(STORAGE_KEYS.TASKS, userId);
-    const hasUserTasks = safeStorage.getItem(uKey);
     const initialized = safeStorage.getItem(STORAGE_KEYS.INITIALIZED);
 
-    if (!initialized || !hasUserTasks) {
-      this.setItem(this.getUserKey(STORAGE_KEYS.SUBJECTS, userId), INITIAL_SAMPLE_SUBJECTS);
-      this.setItem(uKey, INITIAL_SAMPLE_TASKS);
-      this.setItem(this.getUserKey(STORAGE_KEYS.MOODS, userId), INITIAL_SAMPLE_MOODS);
-      this.setItem(this.getUserKey(STORAGE_KEYS.ASSESSMENTS, userId), INITIAL_SAMPLE_ASSESSMENTS);
-      this.setItem(this.getUserKey(STORAGE_KEYS.CAPACITY, userId), DEFAULT_CAPACITY);
-      // Also keep un-scoped base for legacy backward compatibility
-      if (!initialized) {
-        this.setItem(STORAGE_KEYS.SUBJECTS, INITIAL_SAMPLE_SUBJECTS);
-        this.setItem(STORAGE_KEYS.TASKS, INITIAL_SAMPLE_TASKS);
-        this.setItem(STORAGE_KEYS.MOODS, INITIAL_SAMPLE_MOODS);
-        this.setItem(STORAGE_KEYS.ASSESSMENTS, INITIAL_SAMPLE_ASSESSMENTS);
-        this.setItem(STORAGE_KEYS.CAPACITY, DEFAULT_CAPACITY);
-        safeStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
-      }
+    // If global initialized flag is not set, initialize global baseline
+    if (!initialized) {
+      this.setItem(STORAGE_KEYS.SUBJECTS, INITIAL_SAMPLE_SUBJECTS);
+      this.setItem(STORAGE_KEYS.TASKS, INITIAL_SAMPLE_TASKS);
+      this.setItem(STORAGE_KEYS.MOODS, INITIAL_SAMPLE_MOODS);
+      this.setItem(STORAGE_KEYS.ASSESSMENTS, INITIAL_SAMPLE_ASSESSMENTS);
+      this.setItem(STORAGE_KEYS.CAPACITY, DEFAULT_CAPACITY);
+      safeStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
     }
+
+    if (!userId) return;
+
+    // Check if user workspace is already initialized
+    const userWorkspaceInitKey = `academicpulse_workspace_init_${userId}`;
+    const userWorkspaceInit = safeStorage.getItem(userWorkspaceInitKey);
+    if (userWorkspaceInit) {
+      return; // Already initialized for this user
+    }
+
+    // Default curriculum subjects for every user (with their own subject copy)
+    const userSubsKey = this.getUserKey(STORAGE_KEYS.SUBJECTS, userId);
+    if (!safeStorage.getItem(userSubsKey)) {
+      this.setItem(userSubsKey, INITIAL_SAMPLE_SUBJECTS);
+    }
+
+    // Capacity settings
+    const userCapKey = this.getUserKey(STORAGE_KEYS.CAPACITY, userId);
+    if (!safeStorage.getItem(userCapKey)) {
+      this.setItem(userCapKey, DEFAULT_CAPACITY);
+    }
+
+    // Only default demo student gets the benchmark CSE 5th sem sample tasks
+    if (userId === 'usr-demo-student') {
+      const uKey = this.getUserKey(STORAGE_KEYS.TASKS, userId);
+      if (!safeStorage.getItem(uKey)) this.setItem(uKey, INITIAL_SAMPLE_TASKS);
+      const mKey = this.getUserKey(STORAGE_KEYS.MOODS, userId);
+      if (!safeStorage.getItem(mKey)) this.setItem(mKey, INITIAL_SAMPLE_MOODS);
+      const aKey = this.getUserKey(STORAGE_KEYS.ASSESSMENTS, userId);
+      if (!safeStorage.getItem(aKey)) this.setItem(aKey, INITIAL_SAMPLE_ASSESSMENTS);
+    } else {
+      // For any other user (newly registered student or cohort account):
+      // Clean, empty workspace! Each student owns their private tasks
+      const uKey = this.getUserKey(STORAGE_KEYS.TASKS, userId);
+      if (!safeStorage.getItem(uKey)) this.setItem(uKey, []);
+      const mKey = this.getUserKey(STORAGE_KEYS.MOODS, userId);
+      if (!safeStorage.getItem(mKey)) this.setItem(mKey, []);
+      const aKey = this.getUserKey(STORAGE_KEYS.ASSESSMENTS, userId);
+      if (!safeStorage.getItem(aKey)) this.setItem(aKey, []);
+      const pKey = this.getUserKey(STORAGE_KEYS.STUDY_PLAN, userId);
+      if (!safeStorage.getItem(pKey)) this.setItem(pKey, []);
+    }
+
+    safeStorage.setItem(userWorkspaceInitKey, 'true');
   }
 
   public static resetToSampleData(userId?: string): void {
@@ -541,9 +576,15 @@ export class LocalStorageRepository {
 
   // Tasks
   public static getTasks(userId?: string): AcademicTask[] {
+    if (!userId) {
+      return this.getItem<AcademicTask[]>(STORAGE_KEYS.TASKS, INITIAL_SAMPLE_TASKS);
+    }
     const userTasks = this.getItem<AcademicTask[] | null>(this.getUserKey(STORAGE_KEYS.TASKS, userId), null);
     if (userTasks !== null) return userTasks;
-    return this.getItem<AcademicTask[]>(STORAGE_KEYS.TASKS, INITIAL_SAMPLE_TASKS);
+    if (userId === 'usr-demo-student') {
+      return INITIAL_SAMPLE_TASKS;
+    }
+    return [];
   }
 
   public static saveTasks(tasks: AcademicTask[], userId?: string): void {
@@ -555,9 +596,15 @@ export class LocalStorageRepository {
 
   // Moods
   public static getMoodCheckIns(userId?: string): MoodCheckIn[] {
+    if (!userId) {
+      return this.getItem<MoodCheckIn[]>(STORAGE_KEYS.MOODS, INITIAL_SAMPLE_MOODS);
+    }
     const userMoods = this.getItem<MoodCheckIn[] | null>(this.getUserKey(STORAGE_KEYS.MOODS, userId), null);
     if (userMoods !== null) return userMoods;
-    return this.getItem<MoodCheckIn[]>(STORAGE_KEYS.MOODS, INITIAL_SAMPLE_MOODS);
+    if (userId === 'usr-demo-student') {
+      return INITIAL_SAMPLE_MOODS;
+    }
+    return [];
   }
 
   public static saveMoodCheckIns(moods: MoodCheckIn[], userId?: string): void {
@@ -590,9 +637,12 @@ export class LocalStorageRepository {
 
   // Study Plan Items
   public static getStudyPlan(userId?: string): StudyPlanItem[] {
+    if (!userId) {
+      return this.getItem<StudyPlanItem[]>(STORAGE_KEYS.STUDY_PLAN, []);
+    }
     const userPlan = this.getItem<StudyPlanItem[] | null>(this.getUserKey(STORAGE_KEYS.STUDY_PLAN, userId), null);
     if (userPlan !== null) return userPlan;
-    return this.getItem<StudyPlanItem[]>(STORAGE_KEYS.STUDY_PLAN, []);
+    return [];
   }
 
   public static saveStudyPlan(plan: StudyPlanItem[], userId?: string): void {
@@ -604,9 +654,15 @@ export class LocalStorageRepository {
 
   // Historical Assessments
   public static getAssessmentResults(userId?: string): AssessmentResult[] {
+    if (!userId) {
+      return this.getItem<AssessmentResult[]>(STORAGE_KEYS.ASSESSMENTS, INITIAL_SAMPLE_ASSESSMENTS);
+    }
     const userAssessments = this.getItem<AssessmentResult[] | null>(this.getUserKey(STORAGE_KEYS.ASSESSMENTS, userId), null);
     if (userAssessments !== null) return userAssessments;
-    return this.getItem<AssessmentResult[]>(STORAGE_KEYS.ASSESSMENTS, INITIAL_SAMPLE_ASSESSMENTS);
+    if (userId === 'usr-demo-student') {
+      return INITIAL_SAMPLE_ASSESSMENTS;
+    }
+    return [];
   }
 
   public static saveAssessmentResults(results: AssessmentResult[], userId?: string): void {
@@ -617,29 +673,30 @@ export class LocalStorageRepository {
   }
 
   // Backup & Restore
-  public static exportFullDataJson(): string {
+  public static exportFullDataJson(userId?: string): string {
     const bundle = {
       version: '1.0',
       exportedAt: new Date().toISOString(),
-      subjects: this.getSubjects(),
-      tasks: this.getTasks(),
-      moods: this.getMoodCheckIns(),
-      assessments: this.getAssessmentResults(),
-      capacity: this.getCapacitySettings(),
-      studyPlan: this.getStudyPlan(),
+      userId: userId || 'default',
+      subjects: this.getSubjects(userId),
+      tasks: this.getTasks(userId),
+      moods: this.getMoodCheckIns(userId),
+      assessments: this.getAssessmentResults(userId),
+      capacity: this.getCapacitySettings(userId),
+      studyPlan: this.getStudyPlan(userId),
     };
     return JSON.stringify(bundle, null, 2);
   }
 
-  public static importFullDataJson(jsonStr: string): boolean {
+  public static importFullDataJson(jsonStr: string, userId?: string): boolean {
     try {
       const data = JSON.parse(jsonStr);
-      if (Array.isArray(data.subjects)) this.saveSubjects(data.subjects);
-      if (Array.isArray(data.tasks)) this.saveTasks(data.tasks);
-      if (Array.isArray(data.moods)) this.saveMoodCheckIns(data.moods);
-      if (Array.isArray(data.assessments)) this.saveAssessmentResults(data.assessments);
-      if (data.capacity) this.saveCapacitySettings(data.capacity);
-      if (Array.isArray(data.studyPlan)) this.saveStudyPlan(data.studyPlan);
+      if (Array.isArray(data.subjects)) this.saveSubjects(data.subjects, userId);
+      if (Array.isArray(data.tasks)) this.saveTasks(data.tasks, userId);
+      if (Array.isArray(data.moods)) this.saveMoodCheckIns(data.moods, userId);
+      if (Array.isArray(data.assessments)) this.saveAssessmentResults(data.assessments, userId);
+      if (data.capacity) this.saveCapacitySettings(data.capacity, userId);
+      if (Array.isArray(data.studyPlan)) this.saveStudyPlan(data.studyPlan, userId);
       return true;
     } catch (e) {
       console.error('Failed to import JSON backup', e);

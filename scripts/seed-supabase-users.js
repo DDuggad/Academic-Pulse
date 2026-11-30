@@ -26,8 +26,22 @@ if (!url || !secret) {
 
 console.log('Connecting to Supabase instance:', url);
 
-// Seeded student profiles
-const SEEDED_STUDENTS = [
+// Seeded users (Admin + 21 Student Accounts)
+const SEEDED_USERS = [
+  {
+    id: 'usr-admin-analyst',
+    email: 'analyst@academicpulse.io',
+    name: 'Workload Systems Analyst',
+    studentId: 'RES-01',
+    department: 'Cross-Institute Workload Research Lab',
+    semester: 0,
+    targetGpa: 10.0,
+    dailyTargetHours: 8.0,
+    avatarColor: '#059669',
+    role: 'admin',
+    bio: 'Multi-Institution Academic Workload Analytics & Empirical Scheduling Evaluator',
+    password: 'AcademicPulse2026!',
+  },
   {
     id: 'usr-demo-student',
     email: 'student.demo@academicpulse.edu',
@@ -40,6 +54,7 @@ const SEEDED_STUDENTS = [
     avatarColor: '#3b49df',
     role: 'student',
     bio: 'CSE 5th Semester · Exploring Adaptive Workload Scheduling',
+    password: 'StudentPulse2026!',
   },
   {
     id: 'usr-aditya-v',
@@ -304,12 +319,12 @@ const SEEDED_STUDENTS = [
 ];
 
 async function seedUsers() {
-  console.log(`Starting seeding of ${SEEDED_STUDENTS.length} student accounts into Supabase Auth...`);
+  console.log(`Starting seeding of ${SEEDED_USERS.length} accounts into Supabase Auth...`);
   let createdCount = 0;
   let updatedCount = 0;
   let failedCount = 0;
 
-  for (const student of SEEDED_STUDENTS) {
+  for (const student of SEEDED_USERS) {
     try {
       const res = await fetch(url + '/auth/v1/admin/users', {
         method: 'POST',
@@ -320,7 +335,7 @@ async function seedUsers() {
         },
         body: JSON.stringify({
           email: student.email,
-          password: 'StudentPulse2026!',
+          password: student.password || 'StudentPulse2026!',
           email_confirm: true,
           user_metadata: {
             name: student.name,
@@ -359,7 +374,7 @@ async function seedUsers() {
   console.log(`Successfully provisioned: ${createdCount}`);
   console.log(`Existing accounts: ${updatedCount}`);
   console.log(`Failed: ${failedCount}`);
-  console.log(`Total students processed: ${SEEDED_STUDENTS.length}`);
+  console.log(`Total accounts processed: ${SEEDED_USERS.length}`);
 }
 
 seedUsers();

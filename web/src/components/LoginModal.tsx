@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  Eye,
+  EyeOff,
   GraduationCap,
   Lock,
   Mail,
   Shield,
   Sparkles,
   User,
-  Wifi,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -24,6 +25,7 @@ interface LoginModalProps {
 export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps) {
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   // Sign In / Register Form State (clean, empty defaults)
   const [email, setEmail] = useState('');
@@ -39,14 +41,22 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
-      toast.error('Please enter an email address');
+      toast.error('Please enter your university email');
+      return;
+    }
+    if (!password) {
+      toast.error('Please enter your password');
+      return;
+    }
+    if (password.length < 6) {
+      toast.error('Password must be at least 6 characters long');
       return;
     }
 
     setIsLoading(true);
     try {
       if (authMode === 'signin') {
-        const { user, isOnline } = await AuthService.signIn(email, password || undefined);
+        const { user, isOnline } = await AuthService.signIn(email, password);
         toast.success(`Welcome, ${user.name}! ${isOnline ? '(Cloud Synced)' : '(Local Session Active)'}`);
         onLoginSuccess(user);
         onClose();
@@ -56,7 +66,7 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
           setIsLoading(false);
           return;
         }
-        const { user, isOnline } = await AuthService.signUp(email, password || undefined, {
+        const { user, isOnline } = await AuthService.signUp(email, password, {
           name: name.trim(),
           studentId: studentId.trim() || undefined,
           department: department.trim() || 'Computer Science & Engineering',
@@ -69,7 +79,7 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
         onClose();
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Authentication failed';
+      const msg = err instanceof Error ? err.message : 'Authentication failed. Please verify credentials.';
       toast.error(msg);
     } finally {
       setIsLoading(false);
@@ -83,8 +93,9 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
       toast.success(`Signed in as ${user.name}`);
       onLoginSuccess(user);
       onClose();
-    } catch {
-      toast.error('Google sign-in could not be completed.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Google sign-in could not be completed.';
+      toast.error(msg, { duration: 6000 });
     } finally {
       setIsLoading(false);
     }
@@ -280,17 +291,41 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
           </div>
 
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-              <Lock size={12} />
-              <span>Password</span>
+            <label className="form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                <Lock size={12} />
+                <span>Password (min. 6 characters)</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.2rem',
+                  fontSize: '0.7rem',
+                }}
+              >
+                {showPassword ? <EyeOff size={12} /> : <Eye size={12} />}
+                <span>{showPassword ? 'Hide' : 'Show'}</span>
+              </button>
             </label>
-            <input
-              type="password"
-              className="form-input"
-              placeholder={authMode === 'signup' ? 'Choose a password' : 'Enter your password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                className="form-input"
+                placeholder={authMode === 'signup' ? 'Create a secure password' : 'Enter your password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+              />
+            </div>
           </div>
 
           {authMode === 'signup' && (
